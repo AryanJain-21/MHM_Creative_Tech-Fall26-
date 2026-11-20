@@ -1,5 +1,6 @@
 import * as z from "zod";
 import axios from "axios";
+import { supabase } from "../supabaseClient";
 
 enum ReferralType {
   HEALTH_CARE = "Health Care",
@@ -68,6 +69,7 @@ const FormResponse = z
     appointmentDate: z.date(),
     referralStatus: z.enum(ReferralStatus),
     createdDate: z.date(),
+    createdBy: z.uuid(),
     updatedDate: z.date().optional(),
   })
   .superRefine((data, ctx) => {
@@ -119,16 +121,31 @@ const FormResponseUpdate = FormResponse.exactPartial().required({
   formId: true,
 });
 
+// Attaches the signed-in user's Supabase access token to every API request.
+// getSession() returns a fresh token (supabase-js auto-refreshes it).
+async function authConfig() {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) {
+    throw new Error("Not signed in");
+  }
+  return { headers: { Authorization: `Bearer ${session.access_token}` } };
+}
+
 export default function SheetsService() {
-  const url = process.env.SHEET_API_URL as string;
+  const url = process.env.REACT_APP_SHEET_API_URL as string;
 
   const getAllForms = async () => {
-    const res = await axios.get(`${url}/api/sheet`);
+    const res = await axios.get(`${url}/api/forms`, await authConfig());
     return res.data;
   };
 
   const getFormById = async (formId: string) => {
-    const res = await axios.get(`${url}/api/sheet/${formId}`);
+    const res = await axios.get(
+      `${url}/api/forms/${formId}`,
+      await authConfig(),
+    );
     return res.data;
   };
 
@@ -137,7 +154,11 @@ export default function SheetsService() {
     if (!formParseObj.success) {
       return { error: "Form validation failed", zodError: formParseObj.error };
     }
-    const res = await axios.post(`${url}/api/sheet`, formParseObj.data);
+    const res = await axios.post(
+      `${url}/api/forms`,
+      formParseObj.data,
+      await authConfig(),
+    );
     return res.data;
   };
 
@@ -149,12 +170,19 @@ export default function SheetsService() {
         zodError: formUpdateObj.error,
       };
     }
-    const res = await axios.put(`${url}/api/sheet`, formUpdateObj.data);
+    const res = await axios.put(
+      `${url}/api/forms`,
+      formUpdateObj.data,
+      await authConfig(),
+    );
     return res;
   };
 
   const deleteFormResponse = async (formId: string) => {
-    const res = await axios.delete(`${url}/api/sheet/${formId}`);
+    const res = await axios.delete(
+      `${url}/api/forms/${formId}`,
+      await authConfig(),
+    );
     return res;
   };
 
