@@ -27,7 +27,7 @@ if (form) {
       console.warn("Could not save referral:", err);
     }
 
-    window.location.href = "index.html";
+    window.location.href = "dashboard.html";
   });
 }
 
