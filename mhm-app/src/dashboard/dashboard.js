@@ -41,8 +41,9 @@ function DataStatus({ state, error, onRetry }) {
   }
   return (
     <p className="data-status is-sample">
-      Showing sample data. Set REACT_APP_SHEET_API_URL in mhm-app/.env to use
-      the Google Sheet.
+      {process.env.NODE_ENV === "production"
+        ? "Demo mode: showing sample data. Changes aren't saved."
+        : "Showing sample data. Set REACT_APP_SHEET_API_URL in mhm-app/.env to use the Google Sheet."}
     </p>
   );
 }
