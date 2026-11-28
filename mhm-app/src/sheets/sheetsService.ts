@@ -120,7 +120,7 @@ const FormResponseUpdate = FormResponse.exactPartial().required({
 });
 
 export default function SheetsService() {
-  const url = process.env.SHEET_API_URL as string;
+  const url = process.env.REACT_APP_SHEET_API_URL as string;
 
   const getAllForms = async () => {
     const res = await axios.get(`${url}/api/sheet`);

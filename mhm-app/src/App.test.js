@@ -1,8 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('starts on the login page', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByLabelText(/username\/email/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /harvard med sso/i })).toBeInTheDocument();
+});
+
+test('signing in opens the dashboard', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /harvard med sso/i }));
+  expect(screen.getByRole('heading', { name: /hello, jane doe/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /new referral/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /referral lookup/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /metrics/i })).toBeInTheDocument();
 });
