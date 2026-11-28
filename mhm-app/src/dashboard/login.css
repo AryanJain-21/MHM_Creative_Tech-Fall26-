@@ -1,4 +1,4 @@
-/* Login page (uses the colors, fonts and grid background from styles.css) */
+/* Login page (uses the colors, fonts and reset from site.css) */
 .login-page {
   min-height: 100vh;
   display: flex;
@@ -42,7 +42,7 @@
 }
 
 /* Fields */
-#login-form label {
+.login-form label {
   display: block;
   font-family: var(--font-body);
   font-size: 22px;
@@ -68,10 +68,12 @@
   justify-content: space-between;
 }
 .forgot {
+  background: none;
+  border: none;
   font-family: var(--font-body);
   font-size: 14px;
   color: #4A6CF7;       /* link blue sampled from the mockup */
-  text-decoration: none;
+  cursor: pointer;
   margin-bottom: 8px;
 }
 .forgot:hover { text-decoration: underline; }
@@ -104,16 +106,6 @@
 }
 .sso-btn img { height: 44px; width: auto; display: block; }
 .sso-btn:hover { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); }
-
-/* Visually hidden but still works for the Enter key and screen readers */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 @media (max-width: 520px) {
   .login-card { padding: 28px 24px 36px; }

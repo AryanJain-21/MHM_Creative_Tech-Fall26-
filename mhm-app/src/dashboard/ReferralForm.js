@@ -1,12 +1,8 @@
-import { useState } from "react";
-import PageHeader from "./PageHeader";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeftIcon } from "./icons";
 import {
   CONTACT_METHODS,
   EMPTY_REFERRAL,
-  HEALTH_PROVIDERS,
-  PHONE_PREFERENCES,
-  REFERRAL_TYPES,
-  SOCIAL_PROVIDERS,
   STATUSES,
   STATUS_HELP,
   YES_NO,
@@ -15,56 +11,110 @@ import {
   maskName,
   maskPhone,
   maskText,
-  needsOtherDescription,
 } from "./referrals";
 
-function RadioGroup({ legend, name, options, value, onChange, columns = 1, disabled }) {
+// `value` is what gets saved (and what Metrics and Lookup filter on, see
+// referrals.js); `label` is the wording from the Figma form.
+const TYPE_OPTIONS = [
+  { value: "Health care", label: "Healthcare" },
+  { value: "Social service", label: "Social Service" },
+  { value: "Other", label: "Other" },
+];
+
+// Listed row by row for the two-column grid, as in the Figma.
+const HEALTH_OPTIONS = [
+  { value: "Primary care", label: "Primary Care" },
+  { value: "Ambulance", label: "Ambulance" },
+  { value: "Urgent care", label: "Urgent Care" },
+  { value: "Specialist", label: "Specialist" },
+  { value: "Emergency room", label: "Emergency Room" },
+  { value: "Other", label: "Other" },
+];
+
+const SOCIAL_OPTIONS = [
+  "Education",
+  "Housing",
+  "Employment",
+  "Violence",
+  "Food",
+  "Other",
+];
+
+const LAYOUTS = { list: null, grid: "radio-grid", inline: "radio-inline" };
+
+function RadioGroup({
+  title,
+  name,
+  options,
+  value,
+  onChange,
+  layout = "list",
+  disabled = false,
+}) {
+  const titleId = name + "-title";
+  const radios = options.map((option) => {
+    const { value: optionValue, label } =
+      typeof option === "string" ? { value: option, label: option } : option;
+    return (
+      <label key={optionValue} className="radio">
+        <input
+          type="radio"
+          name={name}
+          value={optionValue}
+          checked={value === optionValue}
+          onChange={() => onChange(optionValue)}
+          disabled={disabled}
+        />
+        {label}
+      </label>
+    );
+  });
+
   return (
-    <fieldset className="field" disabled={disabled}>
-      <legend>{legend}</legend>
-      <div className={"radio-list cols-" + columns}>
-        {options.map((option) => (
-          <label key={option} className="radio">
-            <input
-              type="radio"
-              name={name}
-              value={option}
-              checked={value === option}
-              onChange={() => onChange(option)}
-            />
-            {option}
-          </label>
-        ))}
+    <div
+      className={"group" + (disabled ? " is-disabled" : "")}
+      role="radiogroup"
+      aria-labelledby={titleId}
+    >
+      <div className="group-title" id={titleId}>
+        {title}
       </div>
-    </fieldset>
+      {LAYOUTS[layout] ? (
+        <div className={LAYOUTS[layout]}>{radios}</div>
+      ) : (
+        radios
+      )}
+    </div>
   );
 }
 
-function CheckboxGroup({ legend, options, value, onChange, disabled }) {
-  function toggle(option) {
-    onChange(
-      value.includes(option)
-        ? value.filter((v) => v !== option)
-        : [...value, option]
-    );
-  }
+// Looks like a blank text box (as in the Figma) until clicked, then turns
+// into a date input and opens the picker.
+function DateInput({ id, value, onChange, disabled }) {
+  const [focused, setFocused] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!focused || !ref.current?.showPicker) return;
+    try {
+      ref.current.showPicker();
+    } catch (e) {
+      // Some browsers only allow this straight from a click; typing still works.
+    }
+  }, [focused]);
 
   return (
-    <fieldset className="field" disabled={disabled}>
-      <legend>{legend}</legend>
-      <div className="radio-list cols-2">
-        {options.map((option) => (
-          <label key={option} className="radio">
-            <input
-              type="checkbox"
-              checked={value.includes(option)}
-              onChange={() => toggle(option)}
-            />
-            {option}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <input
+      ref={ref}
+      className="input date-input"
+      id={id}
+      type={focused || value ? "date" : "text"}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      disabled={disabled}
+    />
   );
 }
 
@@ -81,11 +131,19 @@ export default function ReferralForm({ referral, onBack, onSave }) {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  // Input props for a contact field: masked and read-only until revealed.
-  function sensitive(field, mask) {
+  // Props for a name/contact input: masked and read-only until revealed.
+  function sensitive(field, mask, className = "input") {
     return revealed
-      ? { value: form[field], onChange: (e) => update(field, e.target.value) }
-      : { value: mask(form[field]), readOnly: true, className: "is-masked" };
+      ? {
+          className,
+          value: form[field],
+          onChange: (e) => update(field, e.target.value),
+        }
+      : {
+          className: className + " is-masked",
+          value: mask(form[field]),
+          readOnly: true,
+        };
   }
 
   function handleSubmit(e) {
@@ -95,215 +153,221 @@ export default function ReferralForm({ referral, onBack, onSave }) {
   }
 
   return (
-    <form className="referral-form" onSubmit={handleSubmit}>
-      <PageHeader
-        title={isNew ? "Create a New Referral" : "Referral " + form.clientId}
-        onBack={onBack}
-      />
+    <main className="form-page">
+      <button type="button" className="back-btn" onClick={onBack}>
+        <ArrowLeftIcon className="back-icon" />
+        Back
+      </button>
 
-      {!isNew && (
-        <div className="privacy-bar">
-          <span>
-            {revealed
-              ? "Name and contact details are visible."
-              : "Name and contact details are hidden."}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setRevealed((r) => !r)}
-          >
-            {revealed ? "Hide contact details" : "Show contact details"}
-          </button>
-        </div>
-      )}
+      <h1 className="form-title">
+        {isNew ? "Create a New Referral" : "Referral " + form.clientId}
+      </h1>
 
-      {!isNew && (
-        <div className="form-box">
-          <RadioGroup
-            legend="Follow-up Status"
-            name="status"
-            options={STATUSES}
-            value={form.status}
-            onChange={(v) => update("status", v)}
-            columns={4}
-          />
-          <p className="field-help">{STATUS_HELP[form.status]}</p>
-          <label className="field">
-            <span>Follow-up Notes</span>
-            <textarea
-              rows="3"
-              value={form.notes}
-              onChange={(e) => update("notes", e.target.value)}
-              placeholder="Calls made, appointment details, next steps"
+      <form onSubmit={handleSubmit} autoComplete="off">
+        {!isNew && (
+          <div className="panel followup-panel">
+            <div className="privacy-row">
+              <span>
+                {revealed
+                  ? "Name and contact details are visible."
+                  : "Name and contact details are hidden."}
+              </span>
+              <button
+                type="button"
+                className="reveal-btn"
+                onClick={() => setRevealed((r) => !r)}
+              >
+                {revealed ? "Hide contact details" : "Show contact details"}
+              </button>
+            </div>
+            <RadioGroup
+              title="Follow-up Status"
+              name="status"
+              options={STATUSES}
+              value={form.status}
+              onChange={(v) => update("status", v)}
+              layout="inline"
             />
-          </label>
-        </div>
-      )}
-
-      <div className="form-grid">
-        <label className="field">
-          <span>Client ID</span>
-          <input className="is-readonly" value={form.clientId} readOnly />
-        </label>
-        <label className="field">
-          <span>Date Referral Made</span>
-          <input
-            type="date"
-            value={form.date}
-            onChange={(e) => update("date", e.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>Client/Patient Name</span>
-          <input {...sensitive("patient", maskName)} autoFocus={isNew} />
-        </label>
-        <label className="field">
-          <span>Client's Preferred Language</span>
-          <input
-            value={form.language}
-            onChange={(e) => update("language", e.target.value)}
-            placeholder="Copy from basic information section"
-          />
-        </label>
-      </div>
-
-      <div className="form-box">
-        <RadioGroup
-          legend="Type of Referral"
-          name="type"
-          options={REFERRAL_TYPES}
-          value={form.type}
-          onChange={(v) => update("type", v)}
-        />
-        <div className="form-grid">
-          <RadioGroup
-            legend="Healthcare Provider Type"
-            name="healthProvider"
-            options={HEALTH_PROVIDERS}
-            value={form.healthProvider}
-            onChange={(v) => update("healthProvider", v)}
-            columns={2}
-            disabled={form.type !== "Health care"}
-          />
-          <RadioGroup
-            legend="Social Service Provider Type"
-            name="socialProvider"
-            options={SOCIAL_PROVIDERS}
-            value={form.socialProvider}
-            onChange={(v) => update("socialProvider", v)}
-            columns={2}
-            disabled={form.type !== "Social service"}
-          />
-        </div>
-        {needsOtherDescription(form) && (
-          <label className="field">
-            <span>Describe Type of Other Referral</span>
-            <input
-              value={form.otherType}
-              onChange={(e) => update("otherType", e.target.value)}
-            />
-          </label>
+            <p className="field-help">{STATUS_HELP[form.status]}</p>
+            <div className="field">
+              <label htmlFor="notes">Follow-up Notes</label>
+              <textarea
+                className="input white"
+                id="notes"
+                rows="3"
+                value={form.notes}
+                onChange={(e) => update("notes", e.target.value)}
+                placeholder="Calls made, appointment details, next steps"
+              />
+            </div>
+          </div>
         )}
-      </div>
 
-      <div className="form-grid">
-        <label className="field">
-          <span>Name of Organization</span>
-          <input
-            value={form.organization}
-            onChange={(e) => update("organization", e.target.value)}
-            placeholder="Spell out, no abbreviations"
-          />
-        </label>
-        <label className="field">
-          <span>Reason for Referral</span>
-          <input
-            value={form.reason}
-            onChange={(e) => update("reason", e.target.value)}
-          />
-        </label>
-      </div>
-
-      <div className="form-box">
-        <div className="form-grid">
-          <RadioGroup
-            legend="Client contactable?"
-            name="okToContact"
-            options={YES_NO}
-            value={form.okToContact}
-            onChange={(v) => update("okToContact", v)}
-          />
-          <RadioGroup
-            legend="Preferred Contact Method"
-            name="contactMethod"
-            options={CONTACT_METHODS}
-            value={form.contactMethod}
-            onChange={(v) => update("contactMethod", v)}
-            disabled={!wantsFollowUp}
-          />
-          <fieldset
-            className="field-stack"
-            disabled={!wantsFollowUp || form.contactMethod !== "Phone"}
-          >
-            <label className="field">
-              <span>Client Phone Number</span>
-              <input type="tel" {...sensitive("phone", maskPhone)} />
-            </label>
-            <CheckboxGroup
-              legend="Reach them by (select all that apply)"
-              options={PHONE_PREFERENCES}
-              value={form.phonePreference}
-              onChange={(v) => update("phonePreference", v)}
+        <div className="row two">
+          <div className="field">
+            <label htmlFor="clientId">Client ID</label>
+            <input
+              className="input"
+              id="clientId"
+              value={form.clientId}
+              readOnly
             />
-          </fieldset>
-          <div className="field-stack">
-            <label className="field">
-              <span>Client Email Address</span>
-              <input
-                type="email"
-                {...sensitive("email", maskEmail)}
-                disabled={!wantsFollowUp || form.contactMethod !== "Email"}
-              />
-            </label>
-            <label className="field">
-              <span>Other Contact Form/Information</span>
-              <input
-                {...sensitive("otherContact", maskText)}
-                disabled={!wantsFollowUp || form.contactMethod !== "Other"}
-              />
-            </label>
+          </div>
+          <div className="field">
+            <label htmlFor="dateMade">Date Referral Made</label>
+            <DateInput
+              id="dateMade"
+              value={form.date}
+              onChange={(v) => update("date", v)}
+            />
           </div>
         </div>
-      </div>
 
-      <div className="form-grid">
-        <RadioGroup
-          legend="Appointment for referral via MHM Van?"
-          name="appointmentMade"
-          options={YES_NO}
-          value={form.appointmentMade}
-          onChange={(v) => update("appointmentMade", v)}
-        />
-        <label className="field">
-          <span>Date of Appointment</span>
-          <input
-            type="date"
-            value={form.appointmentDate}
-            onChange={(e) => update("appointmentDate", e.target.value)}
-            disabled={form.appointmentMade !== "Yes"}
+        <div className="row two">
+          <div className="field">
+            <label htmlFor="clientName">Client/Patient Name</label>
+            <input id="clientName" {...sensitive("patient", maskName)} />
+          </div>
+          <div className="field">
+            <label htmlFor="language">Client’s Preferred Language</label>
+            <input
+              className="input"
+              id="language"
+              value={form.language}
+              onChange={(e) => update("language", e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="panel">
+          <RadioGroup
+            title="Type of Referral"
+            name="type"
+            options={TYPE_OPTIONS}
+            value={form.type}
+            onChange={(v) => update("type", v)}
           />
-        </label>
-      </div>
 
-      <div className="form-actions">
-        {!canSave && (
-          <p className="field-help">Patient name and reason are required.</p>
-        )}
-        <button type="submit" className="btn-cta" disabled={!canSave}>
-          {isNew ? "Create Referral" : "Save Changes"}
-        </button>
-      </div>
-    </form>
+          <div className="row two provider-row">
+            <RadioGroup
+              title="Healthcare Provider Type"
+              name="healthProvider"
+              options={HEALTH_OPTIONS}
+              value={form.healthProvider}
+              onChange={(v) => update("healthProvider", v)}
+              layout="grid"
+              disabled={form.type !== "Health care"}
+            />
+            <RadioGroup
+              title="Social Service Provider Type"
+              name="socialProvider"
+              options={SOCIAL_OPTIONS}
+              value={form.socialProvider}
+              onChange={(v) => update("socialProvider", v)}
+              layout="grid"
+              disabled={form.type !== "Social service"}
+            />
+          </div>
+        </div>
+
+        <div className="row two">
+          <div className="field">
+            <label htmlFor="orgName">Name of Organization</label>
+            <input
+              className="input"
+              id="orgName"
+              value={form.organization}
+              onChange={(e) => update("organization", e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="reason">Reason for Referral</label>
+            <input
+              className="input"
+              id="reason"
+              value={form.reason}
+              onChange={(e) => update("reason", e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="panel contact-panel">
+          <div className="row two">
+            <RadioGroup
+              title="Client contactable?"
+              name="okToContact"
+              options={YES_NO}
+              value={form.okToContact}
+              onChange={(v) => update("okToContact", v)}
+            />
+            <RadioGroup
+              title="Preferred Contact Method"
+              name="contactMethod"
+              options={CONTACT_METHODS}
+              value={form.contactMethod}
+              onChange={(v) => update("contactMethod", v)}
+              disabled={!wantsFollowUp}
+            />
+          </div>
+
+          <div className="row two contact-inputs">
+            <div className="field">
+              <label htmlFor="phone">Client Phone Number</label>
+              <input
+                type="tel"
+                id="phone"
+                {...sensitive("phone", maskPhone, "input white")}
+                disabled={!wantsFollowUp || form.contactMethod !== "Phone"}
+              />
+            </div>
+            <div className="field right-stack">
+              <label htmlFor="email">Client Email Address</label>
+              <input
+                type="email"
+                id="email"
+                {...sensitive("email", maskEmail, "input white")}
+                disabled={!wantsFollowUp || form.contactMethod !== "Email"}
+              />
+              <label htmlFor="otherContact" className="spaced">
+                Other Contact Form/Information
+              </label>
+              <input
+                id="otherContact"
+                {...sensitive("otherContact", maskText, "input white")}
+                disabled={!wantsFollowUp || form.contactMethod !== "Other"}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="row two van-row">
+          <RadioGroup
+            title="Appointment for referral via MHM Van?"
+            name="appointmentMade"
+            options={YES_NO}
+            value={form.appointmentMade}
+            onChange={(v) => update("appointmentMade", v)}
+          />
+          <div className="field">
+            <label htmlFor="apptDate">Date of Appointment</label>
+            <DateInput
+              id="apptDate"
+              value={form.appointmentDate}
+              onChange={(v) => update("appointmentDate", v)}
+              disabled={form.appointmentMade !== "Yes"}
+            />
+          </div>
+        </div>
+
+        <div className="submit-wrap">
+          {!canSave && (
+            <p className="field-help">Patient name and reason are required.</p>
+          )}
+          <button type="submit" className="submit-btn" disabled={!canSave}>
+            {isNew ? "Create Referral" : "Save Changes"}
+          </button>
+        </div>
+      </form>
+    </main>
   );
 }
