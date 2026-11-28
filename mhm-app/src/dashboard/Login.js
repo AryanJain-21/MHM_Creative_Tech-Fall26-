@@ -1,9 +1,37 @@
+import { useState } from "react";
 import logo from "./images/logo.png";
-import harvardMed from "./images/harvard-med.png";
+import harvardShield from "./images/harvard-med.png";
 
-// Prototype only: there's no real authentication yet. Submitting the form
-// (Enter key) or clicking the SSO button goes straight to the dashboard.
+// Brand rings in two corners of the page (decorative). Sized in CSS so they
+// sit the same way at any window shape.
+function LoginArcs() {
+  return (
+    <>
+      <svg
+        className="login-arcs login-arcs-top"
+        viewBox="0 0 360 360"
+        aria-hidden="true"
+      >
+        <circle cx="180" cy="180" r="168" fill="none" stroke="#99112D" strokeWidth="20" />
+        <circle cx="180" cy="180" r="129" fill="none" stroke="#184D65" strokeWidth="22" />
+      </svg>
+      <svg
+        className="login-arcs login-arcs-bottom"
+        viewBox="0 0 940 940"
+        aria-hidden="true"
+      >
+        <circle cx="470" cy="470" r="455" fill="none" stroke="#184D65" strokeWidth="28" />
+        <circle cx="470" cy="470" r="396" fill="none" stroke="#99112D" strokeWidth="20" />
+      </svg>
+    </>
+  );
+}
+
+// Prototype only: there's no real authentication yet. Any username and
+// password, or the SSO button, goes straight to the dashboard.
 export default function Login({ onLogin }) {
+  const [showResetHelp, setShowResetHelp] = useState(false);
+
   function handleSubmit(e) {
     e.preventDefault();
     onLogin();
@@ -11,23 +39,7 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login-page">
-      {/* Decorative arcs behind the card */}
-      <svg
-        className="bg-arcs"
-        viewBox="0 0 1110 782"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-      >
-        {/* top-right rings */}
-        <circle cx="835" cy="206" r="168" fill="none" stroke="#99112D" strokeWidth="20" />
-        <circle cx="835" cy="206" r="129" fill="none" stroke="#184D65" strokeWidth="22" />
-        {/* left arcs */}
-        <circle cx="185" cy="871" r="455" fill="none" stroke="#184D65" strokeWidth="28" />
-        <circle cx="185" cy="871" r="396" fill="none" stroke="#99112D" strokeWidth="20" />
-        {/* bottom arcs */}
-        <path d="M450 630 C472 700, 478 745, 470 800" fill="none" stroke="#99112D" strokeWidth="24" />
-        <path d="M508 630 C530 700, 538 745, 528 800" fill="none" stroke="#184D65" strokeWidth="30" />
-      </svg>
+      <LoginArcs />
 
       <main className="login-card">
         <div className="login-brand">
@@ -40,41 +52,60 @@ export default function Login({ onLogin }) {
           </span>
         </div>
 
-        <form className="login-form" onSubmit={handleSubmit} autoComplete="on">
-          <label htmlFor="username">Username/Email</label>
-          <input
-            className="login-input"
-            type="text"
-            id="username"
-            name="username"
-            autoComplete="username"
-          />
+        <h1 className="login-heading">Sign in</h1>
 
-          <div className="pw-row">
-            <label htmlFor="password">Password</label>
-            <button type="button" className="forgot">
-              forgot?
-            </button>
+        <form className="login-form" onSubmit={handleSubmit}>
+          <div className="login-field">
+            <label htmlFor="username">Username or email</label>
+            <input
+              className="login-input"
+              type="text"
+              id="username"
+              name="username"
+              autoComplete="username"
+              autoFocus
+              required
+            />
           </div>
-          <input
-            className="login-input"
-            type="password"
-            id="password"
-            name="password"
-            autoComplete="current-password"
-          />
 
-          {/* invisible, lets the Enter key submit the form */}
-          <button type="submit" className="sr-only">
-            Log in
+          <div className="login-field">
+            <div className="login-label-row">
+              <label htmlFor="password">Password</label>
+              <button
+                type="button"
+                className="login-link"
+                aria-expanded={showResetHelp}
+                onClick={() => setShowResetHelp((shown) => !shown)}
+              >
+                Forgot password?
+              </button>
+            </div>
+            <input
+              className="login-input"
+              type="password"
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              required
+            />
+            {showResetHelp && (
+              <p className="login-help" role="status">
+                Ask your Mobile Health Map administrator to reset your
+                password, or sign in with Harvard Med SSO below.
+              </p>
+            )}
+          </div>
+
+          <button type="submit" className="login-submit">
+            Sign in
           </button>
         </form>
 
-        <div className="or">or</div>
+        <div className="login-or">or</div>
 
         <button type="button" className="sso-btn" onClick={onLogin}>
-          <img src={harvardMed} alt="" />
-          <span>Harvard Med SSO</span>
+          <img className="sso-shield" src={harvardShield} alt="" />
+          Sign in with Harvard Med SSO
         </button>
       </main>
     </div>

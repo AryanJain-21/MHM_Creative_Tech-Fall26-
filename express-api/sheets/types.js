@@ -1,5 +1,5 @@
 /**
- * Note: These types should match the enums in mhm-app/src/sheets/sheetsService.ts
+ * Note: These values should match the SHEET_* values in mhm-app/src/sheets/sheetsService.js
  */
 
 const ReferralType = Object.freeze({
@@ -37,10 +37,19 @@ const PhoneNumberContactMethod = Object.freeze({
   TEXT: "Text",
 });
 
+// Follow-up statuses used by the dashboard (Lookup filters and Metrics).
 const ReferralStatus = Object.freeze({
-    CREATED: 'Created',
-    CANCELLED: 'Cancelled',
-    COMPLETED: 'Completed'
-})
+  NEW: "New",
+  CONTACTED: "Contacted",
+  SCHEDULED: "Scheduled",
+  COMPLETED: "Completed",
+});
 
-export * as FormEnums from "."
+export {
+  ReferralType,
+  HealthCareProvider,
+  SocialServiceProviderType,
+  ContactMethod,
+  PhoneNumberContactMethod,
+  ReferralStatus,
+};

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ArrowLeftIcon } from "./icons";
 import {
   CONTACT_METHODS,
@@ -88,31 +88,18 @@ function RadioGroup({
   );
 }
 
-// Looks like a blank text box (as in the Figma) until clicked, then turns
-// into a date input and opens the picker.
+// Always a real date input, so typing a date works. While empty and not
+// focused, CSS hides the "mm/dd/yyyy" text so it looks blank like the Figma
+// (`data-empty`, see site.css). The calendar icon opens the picker.
 function DateInput({ id, value, onChange, disabled }) {
-  const [focused, setFocused] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!focused || !ref.current?.showPicker) return;
-    try {
-      ref.current.showPicker();
-    } catch (e) {
-      // Some browsers only allow this straight from a click; typing still works.
-    }
-  }, [focused]);
-
   return (
     <input
-      ref={ref}
       className="input date-input"
       id={id}
-      type={focused || value ? "date" : "text"}
+      type="date"
       value={value}
+      data-empty={value ? undefined : "true"}
       onChange={(e) => onChange(e.target.value)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
       disabled={disabled}
     />
   );
@@ -126,6 +113,8 @@ export default function ReferralForm({ referral, onBack, onSave }) {
   const wantsFollowUp = form.okToContact === "Yes";
   // Existing referrals open with name and contact details masked.
   const [revealed, setRevealed] = useState(isNew);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -146,10 +135,18 @@ export default function ReferralForm({ referral, onBack, onSave }) {
         };
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!canSave) return;
-    onSave(clearSkippedFields(form));
+    if (!canSave || saving) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      // On success the dashboard navigates away from this form.
+      await onSave(clearSkippedFields(form));
+    } catch (err) {
+      setSaveError(err.message);
+      setSaving(false);
+    }
   }
 
   return (
@@ -360,11 +357,20 @@ export default function ReferralForm({ referral, onBack, onSave }) {
         </div>
 
         <div className="submit-wrap">
+          {saveError && (
+            <p className="save-error" role="alert">
+              Couldn't save this referral. {saveError}
+            </p>
+          )}
           {!canSave && (
             <p className="field-help">Patient name and reason are required.</p>
           )}
-          <button type="submit" className="submit-btn" disabled={!canSave}>
-            {isNew ? "Create Referral" : "Save Changes"}
+          <button
+            type="submit"
+            className="submit-btn"
+            disabled={!canSave || saving}
+          >
+            {saving ? "Saving…" : isNew ? "Create Referral" : "Save Changes"}
           </button>
         </div>
       </form>

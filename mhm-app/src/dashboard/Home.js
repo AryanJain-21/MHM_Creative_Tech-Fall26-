@@ -11,6 +11,7 @@ const RECENT_COUNT = 10;
 export default function Home({
   userName,
   referrals,
+  loading = false,
   onNew,
   onLookup,
   onMetrics,
@@ -55,7 +56,9 @@ export default function Home({
         </h2>
         <ul className="activity-panel">
           {recent.length === 0 && (
-            <li className="activity-empty">No referrals yet</li>
+            <li className="activity-empty">
+              {loading ? "Loading…" : "No referrals yet"}
+            </li>
           )}
           {/* Client ID rather than name, so names stay off the home screen. */}
           {recent.map((r) => (

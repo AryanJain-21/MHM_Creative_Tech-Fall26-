@@ -3,7 +3,9 @@ import App from './App';
 
 test('starts on the login page', () => {
   render(<App />);
-  expect(screen.getByLabelText(/username\/email/i)).toBeInTheDocument();
+  expect(screen.getByLabelText(/username or email/i)).toBeInTheDocument();
+  expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /harvard med sso/i })).toBeInTheDocument();
 });
 

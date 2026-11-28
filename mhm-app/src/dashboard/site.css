@@ -63,30 +63,92 @@
 .profile-icon { width: 60px; height: 60px; display: block; }
 
 /* ---------- Dashboard ---------- */
+/* Home fits in one window: header on top, dashboard fills the rest. On very
+   short windows it stops shrinking at 640px and the page scrolls instead. */
+.mhm-home {
+  display: flex;
+  flex-direction: column;
+  height: max(100vh, 640px);
+  height: max(100dvh, 640px);
+}
+.mhm-home > .dashboard { flex: 1; }
+
+/* ---------- Data status banner (under the header) ---------- */
+.data-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: 14px;
+  text-align: center;
+  background: #eef3f6;
+  color: #1b4b66;
+  border-bottom: 1px solid #d0dde4;
+}
+.data-status.is-error {
+  background: #fbe9ec;
+  color: #85102a;
+  border-bottom-color: #f1c6cf;
+}
+.data-status.is-sample {
+  background: #fdf6e1;
+  color: #6b5310;
+  border-bottom-color: #f3e4b3;
+}
+.data-status-btn {
+  background: #fff;
+  border: 1px solid currentColor;
+  border-radius: 14px;
+  padding: 3px 12px;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+}
 .dashboard {
   display: grid;
   grid-template-columns: 1fr minmax(380px, 600px);
   gap: 40px;
-  padding: 40px 28px 40px 44px;
-  align-items: start;
+  padding: clamp(16px, 4vh, 40px) 28px clamp(16px, 4vh, 40px) 44px;
+  min-height: 0;
+}
+.dash-left,
+.dash-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .greeting {
   font-family: var(--font-head);
   font-weight: 500;
   font-size: clamp(40px, 5vw, 66px);
   line-height: 1.1;
-  margin-top: 30px;
+  margin-top: clamp(0px, 3vh, 30px);
 }
+/* The tiles area takes the height left under the greeting, and each tile
+   sizes itself to fit it (cqh/cqw = % of this area), never above 236px. */
 .tiles {
+  --tile-gap: clamp(20px, 5vh, 46px);
+  flex: 1;
+  min-height: 0;
+  container-type: size;
   display: grid;
-  grid-template-columns: repeat(2, 236px);
-  gap: 46px 46px;
-  margin-top: 60px;
+  grid-template-columns: repeat(2, max-content);
+  align-content: start;
+  gap: var(--tile-gap);
+  margin-top: clamp(20px, 6vh, 60px);
 }
 .tile {
+  --tile: min(
+    236px,
+    (100cqh - var(--tile-gap)) / 2,
+    (100cqw - var(--tile-gap)) / 2
+  );
   position: relative;
-  width: 236px;
-  height: 236px;
+  width: var(--tile);
+  height: var(--tile);
   border: none;
   border-radius: 16px;
   padding: 14px 12px;
@@ -101,17 +163,24 @@
 .tile-crimson { background: var(--crimson); }
 .tile-teal    { background: var(--teal); }
 .tile-black   { background: var(--black); }
+/* Label and icon scale with the tile (46px and 68px at full size). */
 .tile-label {
   font-family: var(--font-head);
   font-weight: 500;
-  font-size: 46px;
+  font-size: calc(var(--tile) * 0.195);
   line-height: 1.02;
   display: block;
   position: absolute;
   top: 14px;
   left: 12px;
 }
-.tile-icon { position: absolute; right: 18px; bottom: 18px; width: 68px; height: 68px; }
+.tile-icon {
+  position: absolute;
+  right: calc(var(--tile) * 0.076);
+  bottom: calc(var(--tile) * 0.076);
+  width: calc(var(--tile) * 0.29);
+  height: calc(var(--tile) * 0.29);
+}
 
 /* recent activity section */
 .activity-title {
@@ -119,16 +188,18 @@
   font-weight: 500;
   font-size: 34px;
   text-align: right;
-  margin-top: 32px;
+  margin-top: clamp(0px, 3vh, 32px);
   margin-bottom: 4px;
   padding-right: 18px;
 }
+/* Fills the rest of the column and scrolls inside. */
 .activity-panel {
+  flex: 1;
+  min-height: 0;
   list-style: none;
   background: var(--activity-gray);
   border-radius: 24px;
   padding: 18px 20px;
-  height: 600px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -197,6 +268,9 @@
 .input:disabled { opacity: 0.5; cursor: not-allowed; }
 .input.is-masked { color: #5c6670; letter-spacing: 0.04em; }
 textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
+/* Empty date fields look blank (as in the Figma) until focused.
+   Chrome/Edge/Safari; other browsers show their usual placeholder. */
+.date-input[data-empty]:not(:focus)::-webkit-datetime-edit { color: transparent; }
 
 /* grey panels */
 .panel {
@@ -284,13 +358,31 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 }
 .submit-btn:hover { filter: brightness(1.12); }
 .submit-btn:disabled { background: #c9a0aa; cursor: not-allowed; filter: none; }
+.save-error {
+  max-width: 600px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fbe9ec;
+  color: #85102a;
+  font-size: 15px;
+  text-align: center;
+}
 
 /* ---------- Small screens ---------- */
 @media (max-width: 960px) {
+  /* Stacked layout: back to a normal scrolling page. */
+  .mhm-home { display: block; height: auto; }
   .dashboard { grid-template-columns: 1fr; padding: 24px 20px; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-  .tile { width: 100%; height: auto; aspect-ratio: 1; }
+  .tiles {
+    flex: none;
+    container-type: normal;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .tile { --tile: 236px; width: 100%; height: auto; aspect-ratio: 1; }
   .tile-label { font-size: 34px; }
+  .activity-panel { flex: none; height: 600px; }
   .activity-title { text-align: left; padding-left: 4px; }
   .activity-name, .activity-info { font-size: 22px; }
 }

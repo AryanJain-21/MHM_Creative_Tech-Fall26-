@@ -1,5 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { google } from "googleapis";
 import { v4 as uuidv4 } from "uuid";
+
+// express-api/keys.json, wherever the server is started from.
+const KEY_FILE = fileURLToPath(new URL("../keys.json", import.meta.url));
 
 /**
  * Initializes the Google sheets authentication object.
@@ -8,7 +12,7 @@ import { v4 as uuidv4 } from "uuid";
 async function initSheetsAuth() {
   //Function for authentication object
   const auth = new google.auth.GoogleAuth({
-    keyFile: "keys.json",
+    keyFile: KEY_FILE,
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
 
@@ -38,7 +42,8 @@ export default async function SheetsDao() {
       spreadsheetId: sheetId,
       range: "UI Responses",
     });
-    return rows.data.values;
+    // `values` is missing entirely when the tab is empty.
+    return rows.data.values ?? [];
   }
 
   /**
@@ -83,6 +88,8 @@ export default async function SheetsDao() {
           referralStatus: arr[20],
           createdDate: arr[21],
           updatedDate: arr[22],
+          referralOtherDescription: arr[23],
+          followupNotes: arr[24],
         };
       });
   }
@@ -99,13 +106,15 @@ export default async function SheetsDao() {
     const formInsertObj = formatFormObject({
       ...form,
       formId: newId,
-      createdDate: new Date(),
+      createdDate: new Date().toISOString(),
     });
     const responseValuesArray = Object.values(formInsertObj);
     const res = await sheets.spreadsheets.values.append({
       spreadsheetId: sheetId,
       range: "UI Responses",
-      valueInputOption: "USER_ENTERED",
+      // RAW stores text exactly as sent. USER_ENTERED would turn dates into
+      // locale-formatted values and run anything starting with "=" as a formula.
+      valueInputOption: "RAW",
       includeValuesInResponse: true,
       requestBody: {
         values: [responseValuesArray], // leads with FormID Timestamp, and Email field population in the sheet
@@ -114,14 +123,14 @@ export default async function SheetsDao() {
     if (!res.ok) {
       return { error: 500, message: "Form insert unsuccessful" };
     }
-    return newId;
+    return formInsertObj;
   }
 
   async function deleteForm(formId) {
     const row = await findFormRow(formId);
 
     if (row == -1) {
-      return { error: 400, message: `Form with ID ${formId} not found.` };
+      return { error: 404, message: `Form with ID ${formId} not found.` };
     }
 
     const res = await sheets.spreadsheets.values.clear({
@@ -188,6 +197,10 @@ export default async function SheetsDao() {
       referralStatus: form.referralStatus,
       createdDate: form.createdDate,
       updatedDate: form.updatedDate,
+      // Columns X and Y, added for the dashboard's "Other" description and
+      // follow-up notes.
+      referralOtherDescription: form.referralOtherDescription,
+      followupNotes: form.followupNotes,
     };
   }
 
@@ -195,7 +208,7 @@ export default async function SheetsDao() {
     const form = await getFormById(formUpdates.formId);
     if (!form) {
       return {
-        error: 400,
+        error: 404,
         message: `Form with ID ${formUpdates.formId} not found.`,
       };
     }
@@ -204,7 +217,10 @@ export default async function SheetsDao() {
     const updatedForm = formatFormObject({
       ...form,
       ...formUpdates,
-      updatedDate: new Date(),
+      // These are set by the server, never by the client.
+      formId: form.formId,
+      createdDate: form.createdDate,
+      updatedDate: new Date().toISOString(),
     });
     const res = await sheets.spreadsheets.values.update({
       spreadsheetId: sheetId,
@@ -220,7 +236,7 @@ export default async function SheetsDao() {
         message: `Updating form with ID ${formUpdates.formId} unsuccessful.`,
       };
     }
-    return res;
+    return updatedForm;
   }
 
   return { readAllForms, getFormById, insertForm, deleteForm, updateForm };
