@@ -24,17 +24,29 @@ const handle = (fn) => async (req, res) => {
 };
 
 export default async function FormsRoutes(app) {
-  app.get("/api/forms", requireAuth, handle((req) => req.formsDao.getAllForms()));
+  app.get(
+    "/api/forms",
+    requireAuth,
+    handle((req) => req.formsDao.getAllForms()),
+  );
   app.get(
     "/api/forms/:formId",
     requireAuth,
     handle((req) => req.formsDao.getFormById(req.params.formId)),
   );
-  app.post("/api/forms", requireAuth, handle((req) => req.formsDao.insertForm(req.body)));
+  app.post(
+    "/api/forms",
+    requireAuth,
+    handle((req) => req.formsDao.insertForm(req.body)),
+  );
   app.delete(
     "/api/forms/:formId",
     requireAuth,
     handle((req) => req.formsDao.deleteForm(req.params.formId)),
   );
-  app.put("/api/forms", requireAuth, handle((req) => req.formsDao.updateForm(req.body)));
+  app.put(
+    "/api/forms",
+    requireAuth,
+    handle((req) => req.formsDao.updateForm(req.body)),
+  );
 }
