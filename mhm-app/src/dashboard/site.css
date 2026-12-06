@@ -1,0 +1,409 @@
+/* Site header, home dashboard and referral form, ported from Emily's
+   mobile-health-map prototype. Metrics and Referral Lookup use dashboard.css. */
+
+/* Brand colors and fonts from the Figma. Set on each screen's root because
+   dashboard.css sets its own (slightly different) values on .mhm. */
+.site-header,
+.dashboard,
+.form-page,
+.login-page {
+  --teal: #184D65;
+  --crimson: #99112D;
+  --white: #FFFFFF;
+  --black: #000000;
+  --light-gray: #E6E6E6;
+  --dandelion: #F9CC41;
+
+  /* additional colors from the figma */
+  --panel-gray: #D9D9D9;
+  --activity-gray: #BFBFBF;
+  --radio-purple: #6B4FA8;
+
+  --font-head: "Karla", sans-serif;
+  --font-body: "Libre Franklin", sans-serif;
+
+  font-family: var(--font-body);
+  color: var(--black);
+  line-height: normal;
+}
+
+/* The prototype's `* { margin: 0; padding: 0 }` reset, limited to these
+   screens. :where() keeps it at zero specificity so class rules win. */
+:where(.site-header, .dashboard, .form-page, .login-page) :where(*) {
+  margin: 0;
+  padding: 0;
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  background: var(--light-gray);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px;
+  min-height: 100px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+.logo { height: 68px; width: auto; display: block; }
+.brand-divider { width: 3px; height: 78px; background: #222; display: block; }
+.brand-title {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.05;
+}
+.profile-icon { width: 60px; height: 60px; display: block; }
+.account { display: flex; align-items: center; gap: 14px; }
+.sign-out-btn {
+  background: #fff;
+  border: 1px solid var(--teal);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: var(--teal);
+  cursor: pointer;
+}
+.sign-out-btn:hover { background: var(--teal); color: #fff; }
+
+/* ---------- Dashboard ---------- */
+/* Home fits in one window: header on top, dashboard fills the rest. On very
+   short windows it stops shrinking at 640px and the page scrolls instead. */
+.mhm-home {
+  display: flex;
+  flex-direction: column;
+  height: max(100vh, 640px);
+  height: max(100dvh, 640px);
+}
+.mhm-home > .dashboard { flex: 1; }
+
+/* ---------- Data status banner (under the header) ---------- */
+.data-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: 14px;
+  text-align: center;
+  background: #eef3f6;
+  color: #1b4b66;
+  border-bottom: 1px solid #d0dde4;
+}
+.data-status.is-error {
+  background: #fbe9ec;
+  color: #85102a;
+  border-bottom-color: #f1c6cf;
+}
+.data-status.is-sample {
+  background: #fdf6e1;
+  color: #6b5310;
+  border-bottom-color: #f3e4b3;
+}
+.data-status-btn {
+  background: #fff;
+  border: 1px solid currentColor;
+  border-radius: 14px;
+  padding: 3px 12px;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr minmax(380px, 600px);
+  gap: 40px;
+  padding: clamp(16px, 4vh, 40px) 28px clamp(16px, 4vh, 40px) 44px;
+  min-height: 0;
+}
+.dash-left,
+.dash-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.greeting {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: clamp(40px, 5vw, 66px);
+  line-height: 1.1;
+  margin-top: clamp(0px, 3vh, 30px);
+}
+/* The tiles area takes the height left under the greeting, and each tile
+   sizes itself to fit it (cqh/cqw = % of this area), never above 236px. */
+.tiles {
+  --tile-gap: clamp(20px, 5vh, 46px);
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  align-content: start;
+  gap: var(--tile-gap);
+  margin-top: clamp(20px, 6vh, 60px);
+}
+.tile {
+  --tile: min(
+    236px,
+    (100cqh - var(--tile-gap)) / 2,
+    (100cqw - var(--tile-gap)) / 2
+  );
+  position: relative;
+  width: var(--tile);
+  height: var(--tile);
+  border: none;
+  border-radius: 16px;
+  padding: 14px 12px;
+  color: var(--white);
+  text-align: left;
+  vertical-align: top;
+  cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.tile:hover { transform: translateY(-3px); box-shadow: 0 8px 14px rgba(0, 0, 0, 0.3); }
+.tile-crimson { background: var(--crimson); }
+.tile-teal    { background: var(--teal); }
+.tile-black   { background: var(--black); }
+/* Label and icon scale with the tile (46px and 68px at full size). */
+.tile-label {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: calc(var(--tile) * 0.195);
+  line-height: 1.02;
+  display: block;
+  position: absolute;
+  top: 14px;
+  left: 12px;
+}
+.tile-icon {
+  position: absolute;
+  right: calc(var(--tile) * 0.076);
+  bottom: calc(var(--tile) * 0.076);
+  width: calc(var(--tile) * 0.29);
+  height: calc(var(--tile) * 0.29);
+}
+
+/* recent activity section */
+.activity-title {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 34px;
+  text-align: right;
+  margin-top: clamp(0px, 3vh, 32px);
+  margin-bottom: 4px;
+  padding-right: 18px;
+}
+/* Fills the rest of the column and scrolls inside. */
+.activity-panel {
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  background: var(--activity-gray);
+  border-radius: 24px;
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.activity-panel > li { flex-shrink: 0; }
+.activity-card {
+  width: 100%;
+  background: var(--white);
+  border: none;
+  border-radius: 30px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.activity-card:hover { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); }
+.avatar { width: 58px; height: 58px; flex-shrink: 0; }
+.activity-name { display: block; font-family: var(--font-head); font-size: 28px; line-height: 1.1; }
+.activity-info { display: block; font-family: var(--font-head); font-style: italic; font-size: 28px; line-height: 1.1; }
+.activity-empty { font-family: var(--font-head); font-style: italic; font-size: 22px; padding: 10px 18px; }
+
+/* ---------- Referral form ---------- */
+.form-page {
+  max-width: 872px;
+  margin: 0 auto;
+  padding: 24px 30px 60px;
+}
+.form-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 44px;
+  margin: 14px 0 18px;
+}
+
+.row.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 30px;
+  margin-bottom: 14px;
+}
+.field { display: flex; flex-direction: column; }
+.field label, .group-title {
+  font-family: var(--font-body);
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.field.right-stack { align-items: stretch; }
+.field label.spaced { margin-top: 18px; }
+
+.input {
+  width: 100%;
+  height: 38px;
+  border: none;
+  border-radius: 6px;
+  background: var(--light-gray);
+  padding: 0 10px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--black);
+}
+.input.white { background: var(--white); }
+.input:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.input:disabled { opacity: 0.5; cursor: not-allowed; }
+.input.is-masked { color: #5c6670; letter-spacing: 0.04em; }
+textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
+/* Empty date fields look blank (as in the Figma) until focused.
+   Chrome/Edge/Safari; other browsers show their usual placeholder. */
+.date-input[data-empty]:not(:focus)::-webkit-datetime-edit { color: transparent; }
+
+/* grey panels */
+.panel {
+  background: var(--panel-gray);
+  border-radius: 18px;
+  padding: 14px 10px 14px;
+  margin: 8px -6px 22px;
+}
+.panel .row.two { margin-bottom: 0; }
+.provider-row { margin-top: 22px; }
+.contact-panel { padding: 16px 28px 26px; margin-top: 22px; }
+.contact-inputs { margin-top: 24px; align-items: start; }
+
+/* Follow-up box, only shown when opening an existing referral */
+.followup-panel { padding: 16px 18px 20px; }
+.followup-panel .group { padding: 0; }
+.followup-panel .field-help { margin: 2px 0 14px; font-size: 14px; }
+.privacy-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 16px;
+}
+.reveal-btn {
+  background: var(--white);
+  border: 1px solid var(--teal);
+  border-radius: 14px;
+  padding: 4px 14px;
+  color: var(--teal);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+}
+.reveal-btn:hover { background: var(--light-gray); }
+
+/* radio buttons */
+.group { padding: 0 8px; }
+.group.is-disabled { opacity: 0.45; }
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.4;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+.group.is-disabled .radio { cursor: not-allowed; }
+.radio input { accent-color: var(--radio-purple); width: 16px; height: 16px; }
+.radio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  grid-auto-flow: row;
+}
+.radio-inline { display: flex; flex-wrap: wrap; column-gap: 24px; }
+
+.van-row { margin-top: 10px; align-items: start; }
+.van-row .group { padding: 0 2px; }
+.van-row .field { padding-left: 24px; margin-top: 4px; }
+
+/* submit button */
+.submit-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.submit-btn {
+  background: var(--crimson);
+  color: var(--white);
+  border: none;
+  border-radius: 24px;
+  padding: 14px 36px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 26px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.submit-btn:hover { filter: brightness(1.12); }
+.submit-btn:disabled { background: #c9a0aa; cursor: not-allowed; filter: none; }
+.save-error {
+  max-width: 600px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fbe9ec;
+  color: #85102a;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 960px) {
+  /* Stacked layout: back to a normal scrolling page. */
+  .mhm-home { display: block; height: auto; }
+  .dashboard { grid-template-columns: 1fr; padding: 24px 20px; }
+  .tiles {
+    flex: none;
+    container-type: normal;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .tile { --tile: 236px; width: 100%; height: auto; aspect-ratio: 1; }
+  .tile-label { font-size: 34px; }
+  .activity-panel { flex: none; height: 600px; }
+  .activity-title { text-align: left; padding-left: 4px; }
+  .activity-name, .activity-info { font-size: 22px; }
+}
+@media (max-width: 640px) {
+  .row.two { grid-template-columns: 1fr; row-gap: 14px; }
+  .brand-title { font-size: 24px; }
+  .logo { height: 48px; }
+  .brand-divider { height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+  .tile:hover { transform: none; }
+}

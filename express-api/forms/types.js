@@ -1,5 +1,6 @@
 /**
- * Note: These types should match the enums in mhm-app/src/sheets/sheetsService.ts
+ * Values stored in public."FORM_RESPONSES".
+ * Keep in sync with mhm-app/src/forms/types.js and supabase/migrations.
  */
 
 const ReferralType = Object.freeze({
@@ -15,6 +16,7 @@ const HealthCareProvider = Object.freeze({
   AMBULANCE: "Ambulance",
   SPECIALIST: "Specialist",
   OTHER: "Other",
+  NONE: "None",
 });
 
 const SocialServiceProviderType = Object.freeze({
@@ -24,6 +26,7 @@ const SocialServiceProviderType = Object.freeze({
   HOUSING: "Housing",
   VIOLENCE: "Violence",
   OTHER: "Other",
+  NONE: "None",
 });
 
 const ContactMethod = Object.freeze({
@@ -37,10 +40,20 @@ const PhoneNumberContactMethod = Object.freeze({
   TEXT: "Text",
 });
 
+// Follow-up statuses used by the dashboard (Lookup filters and Metrics).
 const ReferralStatus = Object.freeze({
-    CREATED: 'Created',
-    CANCELLED: 'Cancelled',
-    COMPLETED: 'Completed'
-})
+  NEW: "New",
+  CONTACTED: "Contacted",
+  SCHEDULED: "Scheduled",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+});
 
-export * as FormEnums from "."
+export {
+  ReferralType,
+  HealthCareProvider,
+  SocialServiceProviderType,
+  ContactMethod,
+  PhoneNumberContactMethod,
+  ReferralStatus,
+};
