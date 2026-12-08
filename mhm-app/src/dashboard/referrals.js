@@ -605,31 +605,6 @@ export function referralDay(r) {
   return r.date || (r.createdDate || "").slice(0, 10);
 }
 
-// ---- Small-cell suppression ------------------------------------------
-// Counts under 5 can identify people when paired with other details
-// (e.g. "Haitian Creole + behavioral health: 1"), so Metrics shows "<5"
-// instead, and hides any percentage derived from them.
-export const MIN_CELL = 5;
-
-export function isSmall(n) {
-  return n > 0 && n < MIN_CELL;
-}
-
-// For counts that add up to a shown total, returns which ones to hide. If
-// only one is hidden, it could be worked out by subtracting the others from
-// the total, so the next smallest is hidden too.
-export function suppressGroup(counts) {
-  const hidden = counts.map(isSmall);
-  if (hidden.filter(Boolean).length === 1) {
-    let next = -1;
-    counts.forEach((n, i) => {
-      if (!hidden[i] && n > 0 && (next === -1 || n < counts[next])) next = i;
-    });
-    if (next !== -1) hidden[next] = true;
-  }
-  return hidden;
-}
-
 // Next ID in the FV-##### sequence, one past the highest in use.
 export function nextClientId(referrals) {
   const highest = referrals.reduce((max, r) => {

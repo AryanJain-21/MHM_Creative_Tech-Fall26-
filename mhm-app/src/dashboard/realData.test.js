@@ -142,6 +142,29 @@ describe("Metrics with database rows", () => {
     expect(onDrillDown).toHaveBeenCalledWith({ key: "cancelled", range: "Last 90 days" });
   });
 
+  test("small groups show their real numbers and rows", () => {
+    // 8 of 9 said okay to follow up; the 1 who didn't is the only "Other"
+    // referral. Nothing is hidden, however small.
+    nextId = 1;
+    const rows = [
+      ...Array.from({ length: 8 }, () => dbRow()),
+      dbRow({
+        referralType: "Other",
+        healthcareProviderType: "None",
+        referralOutcomeConsent: false,
+      }),
+    ].map(fromDbForm);
+    render(<Metrics referrals={rows} onBack={() => {}} onDrillDown={() => {}} />);
+    expect(within(card("Okay to follow up")).getByText("8 of 9 referrals")).toBeInTheDocument();
+    expect(screen.queryByText("<5")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
+
+    // The "Other" type has 1 referral; clicking it lists that client.
+    fireEvent.click(screen.getByRole("button", { name: /^Other\s*\d/ }));
+    expect(screen.getByText("1 referrals · 11% of all")).toBeInTheDocument();
+    expect(screen.getByText("FV-20009")).toBeInTheDocument();
+  });
+
   test("shows loading instead of zeros while data loads", () => {
     render(<Metrics referrals={[]} status="loading" onBack={() => {}} onDrillDown={() => {}} />);
     expect(screen.getByText("Loading referrals…")).toBeInTheDocument();

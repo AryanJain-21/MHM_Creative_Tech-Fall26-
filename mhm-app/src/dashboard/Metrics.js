@@ -6,12 +6,10 @@ import {
   REFERRAL_TYPES,
   daysAgoISO,
   focusLabel,
-  isSmall,
   matchesFocus,
   percent,
   referralCategory,
   referralDay,
-  suppressGroup,
 } from "./referrals";
 
 const ALL_TIME = "All time";
@@ -121,11 +119,6 @@ export default function Metrics({
         <p className="privacy-note">
           No referrals in this time range. Try a longer range.
         </p>
-      ) : isSmall(total) ? (
-        <p className="privacy-note">
-          Fewer than 5 referrals in this time range. Numbers are hidden to
-          protect client privacy. Try a longer range.
-        </p>
       ) : (
         <>
           <section className="summary" aria-label="Connecting clients to care">
@@ -149,11 +142,6 @@ export default function Metrics({
             />
             {REFERRAL_TYPES.includes(selected) && detail}
           </section>
-
-          <p className="field-help">
-            Counts under 5 show as "&lt;5" so small groups of clients can't be
-            identified.
-          </p>
         </>
       )}
     </div>
@@ -170,25 +158,16 @@ function FunnelCards({ current, prior, days, selected, onSelect }) {
       {FUNNEL.map((step) => {
         const n = current.filter(step.match).length;
         const isTotal = step.key === "all";
-        // Hide a step if it or its drop-off is small: either one gives
-        // the other away when subtracted from the total.
-        const hidden = !isTotal && (isSmall(n) || isSmall(total - n));
         const pct = percent(n, total);
 
         let delta = null;
-        if (
-          days !== null &&
-          !isSmall(priorTotal) &&
-          priorTotal > 0 &&
-          !hidden
-        ) {
+        if (days !== null && priorTotal > 0) {
           const priorN = prior.filter(step.match).length;
-          const priorHidden =
-            !isTotal && (isSmall(priorN) || isSmall(priorTotal - priorN));
           // Referrals made: change in count. Rates: the difference between
           // the two rates, e.g. 30% -> 36% shows as up 6%.
-          if (isTotal) delta = percent(n - priorTotal, priorTotal);
-          else if (!priorHidden) delta = pct - percent(priorN, priorTotal);
+          delta = isTotal
+            ? percent(n - priorTotal, priorTotal)
+            : pct - percent(priorN, priorTotal);
         }
 
         return (
@@ -202,7 +181,7 @@ function FunnelCards({ current, prior, days, selected, onSelect }) {
           >
             <span className="summary-label">{step.label}</span>
             <span className="summary-value">
-              {isTotal ? n : hidden ? "<5" : pct + "%"}
+              {isTotal ? n : pct + "%"}
             </span>
             <Delta
               delta={delta}
@@ -210,19 +189,11 @@ function FunnelCards({ current, prior, days, selected, onSelect }) {
               lowerIsBetter={step.lowerIsBetter}
             />
             <span className="summary-sub">
-              {isTotal
-                ? "total referrals"
-                : hidden
-                  ? "Fewer than 5 referrals"
-                  : n + " of " + total + " referrals"}
+              {isTotal ? "total referrals" : n + " of " + total + " referrals"}
             </span>
             {!isTotal && (
               <span className="summary-bar" aria-hidden="true">
-                {/* No length for a hidden step: it would give the count away */}
-                <span
-                  className={"summary-bar-fill" + (hidden ? " is-hidden" : "")}
-                  style={{ width: (hidden ? 100 : pct) + "%" }}
-                />
+                <span className="summary-bar-fill" style={{ width: pct + "%" }} />
               </span>
             )}
           </button>
@@ -268,37 +239,18 @@ const TYPE_COLORS = {
   "Social service": "#eb6834",
   Other: "#1baf7a",
 };
-const HIDDEN_COLOR = "#c4c4c4";
-
-// Donut of the referral type split. Hidden ("<5") types merge into one gray
-// "Other" slice, whose size is already known from total minus the visible
-// slices. Colored slices open their drill-down; "Other" is hover-only.
+// Donut of the referral type split. Each slice opens its drill-down.
 function TypeDonut({ types, total, selected, onSelect }) {
   const [hover, setHover] = useState(null);
 
-  const visible = types.filter((t) => !t.hidden && t.count > 0);
-  const hiddenCount = total - visible.reduce((sum, t) => sum + t.count, 0);
-  const slices = [
-    ...visible.map((t) => ({
+  const slices = types
+    .filter((t) => t.count > 0)
+    .map((t) => ({
       key: t.type,
       label: t.type,
       count: t.count,
       color: TYPE_COLORS[t.type],
-    })),
-    ...(hiddenCount > 0
-      ? [
-          {
-            key: "hidden",
-            // Avoid two "Other" slices when the Other type shows on its own.
-            label: visible.some((t) => t.type === "Other")
-              ? "Other types"
-              : "Other",
-            count: hiddenCount,
-            color: HIDDEN_COLOR,
-          },
-        ]
-      : []),
-  ];
+    }));
 
   const size = 180;
   const r = 80;
@@ -336,21 +288,6 @@ function TypeDonut({ types, total, selected, onSelect }) {
           // A full circle can't be drawn as one arc, so stop just short.
           const d = arc(angle, angle + Math.min(sweep, Math.PI * 2 - 0.0001));
           angle += sweep;
-          // The merged "Other" slice has no drill-down, so it's hover-only.
-          if (s.key === "hidden") {
-            return (
-              <path
-                key={s.key}
-                d={d}
-                fill={s.color}
-                className={
-                  "donut-slice is-static" + (hover === s.key ? " is-hover" : "")
-                }
-                onMouseEnter={() => setHover(s.key)}
-                onMouseLeave={() => setHover(null)}
-              />
-            );
-          }
           return (
             <path
               key={s.key}
@@ -404,32 +341,25 @@ function TypeDonut({ types, total, selected, onSelect }) {
 function TypeBreakdown({ referrals, selected, onSelect }) {
   const total = referrals.length;
 
-  const types = useMemo(() => {
-    const counts = REFERRAL_TYPES.map(
-      (t) => referrals.filter((r) => r.type === t).length,
-    );
-    const hidden = suppressGroup(counts);
-    return REFERRAL_TYPES.map((type, i) => {
-      const ofType = referrals.filter((r) => r.type === type);
-      const c = {};
-      ofType.forEach((r) => {
-        const name = referralCategory(r);
-        c[name] = (c[name] || 0) + 1;
-      });
-      const providers = Object.entries(c).sort((a, b) => b[1] - a[1]);
-      const providerHidden = suppressGroup(providers.map(([, n]) => n));
-      return {
-        type,
-        count: counts[i],
-        hidden: hidden[i],
-        providers: providers.map(([name, n], j) => ({
-          name,
-          n,
-          hidden: hidden[i] || providerHidden[j],
-        })),
-      };
-    });
-  }, [referrals]);
+  const types = useMemo(
+    () =>
+      REFERRAL_TYPES.map((type) => {
+        const ofType = referrals.filter((r) => r.type === type);
+        const c = {};
+        ofType.forEach((r) => {
+          const name = referralCategory(r);
+          c[name] = (c[name] || 0) + 1;
+        });
+        return {
+          type,
+          count: ofType.length,
+          providers: Object.entries(c)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, n]) => ({ name, n })),
+        };
+      }),
+    [referrals],
+  );
 
   return (
     <>
@@ -440,7 +370,7 @@ function TypeBreakdown({ referrals, selected, onSelect }) {
         onSelect={onSelect}
       />
       <div className="summary-cells">
-        {types.map(({ type, count, hidden, providers }) => (
+        {types.map(({ type, count, providers }) => (
           <button
             key={type}
             className={"summary-cell" + (selected === type ? " is-active" : "")}
@@ -449,12 +379,10 @@ function TypeBreakdown({ referrals, selected, onSelect }) {
           >
             <span className="summary-label">{type}</span>
             <span className="summary-value">
-              {hidden ? "<5" : percent(count, total) + "%"}
+              {percent(count, total) + "%"}
             </span>
             <span className="summary-sub">
-              {hidden
-                ? "Fewer than 5 referrals"
-                : count + " of " + total + " referrals"}
+              {count + " of " + total + " referrals"}
             </span>
             {/* Spans, not a list: buttons only allow inline content */}
             <span className="summary-providers">
@@ -462,7 +390,7 @@ function TypeBreakdown({ referrals, selected, onSelect }) {
                 <span key={p.name} className="summary-provider">
                   <span className="summary-provider-name">{p.name}</span>
                   <span className="summary-provider-pct">
-                    {p.hidden ? "<5" : percent(p.n, count) + "%"}
+                    {percent(p.n, count) + "%"}
                   </span>
                 </span>
               ))}
@@ -481,18 +409,6 @@ function MetricDetail({ focus, referrals, total, onClose, onOpenLookup }) {
     .filter((r) => matchesFocus(r, focus))
     .sort((a, b) => referralDay(b).localeCompare(referralDay(a)));
   const shown = rows.slice(0, PREVIEW_ROWS);
-  // Hide the rows whenever the Metrics cell for this group is hidden, using
-  // the same rules, so the preview never gives away a "<5" count.
-  let hidden;
-  if (REFERRAL_TYPES.includes(focus)) {
-    const counts = REFERRAL_TYPES.map(
-      (t) => referrals.filter((r) => r.type === t).length,
-    );
-    hidden = suppressGroup(counts)[REFERRAL_TYPES.indexOf(focus)];
-  } else {
-    hidden =
-      focus !== "all" && (isSmall(rows.length) || isSmall(total - rows.length));
-  }
 
   useEffect(() => {
     ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -503,11 +419,9 @@ function MetricDetail({ focus, referrals, total, onClose, onOpenLookup }) {
       <div className="metric-detail-head">
         <h3>
           {focusLabel(focus)}
-          {!hidden && (
-            <span className="metric-detail-count">
-              {rows.length} referrals · {percent(rows.length, total)}% of all
-            </span>
-          )}
+          <span className="metric-detail-count">
+            {rows.length} referrals · {percent(rows.length, total)}% of all
+          </span>
         </h3>
         <button
           className="icon-btn"
@@ -518,11 +432,8 @@ function MetricDetail({ focus, referrals, total, onClose, onOpenLookup }) {
         </button>
       </div>
 
-      {hidden ? (
-        <p className="privacy-note">
-          This group has fewer than 5 referrals, so its details are hidden to
-          protect client privacy.
-        </p>
+      {rows.length === 0 ? (
+        <p className="privacy-note">No referrals in this group.</p>
       ) : (
         <div className="sheet-scroll">
           <table className="sheet-table metric-preview">
@@ -551,7 +462,7 @@ function MetricDetail({ focus, referrals, total, onClose, onOpenLookup }) {
       )}
 
       <div className="metric-detail-foot">
-        {!hidden && rows.length > shown.length && (
+        {rows.length > shown.length && (
           <span className="field-help">
             Showing {shown.length} of {rows.length}
           </span>
