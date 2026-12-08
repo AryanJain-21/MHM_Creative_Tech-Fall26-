@@ -48,6 +48,13 @@ export const FUNNEL = [
     label: "Appointment booked",
     match: (r) => r.appointmentMade === "Yes",
   },
+  {
+    key: "cancelled",
+    label: "Cancelled",
+    match: (r) => r.status === "Cancelled",
+    // A rise here is bad news, so Metrics colors its change the other way.
+    lowerIsBetter: true,
+  },
 ];
 
 export const EMPTY_REFERRAL = {
@@ -589,6 +596,13 @@ export function daysAgoISO(n) {
   d.setDate(d.getDate() - n);
   const offset = d.getTimezoneOffset() * 60000;
   return new Date(d - offset).toISOString().slice(0, 10);
+}
+
+// Day a referral counts toward in date ranges and sorting. The referral date
+// is optional in the database, so fall back to when the row was entered.
+// "" when neither is known.
+export function referralDay(r) {
+  return r.date || (r.createdDate || "").slice(0, 10);
 }
 
 // ---- Small-cell suppression ------------------------------------------

@@ -7,6 +7,7 @@ import {
   daysAgoISO,
   formatMonth,
   referralCategory,
+  referralDay,
   statusClass,
 } from "./referrals";
 
@@ -30,7 +31,7 @@ const FILTERS = [
     key: "referred",
     label: "Referred",
     options: () => Object.keys(DATE_WINDOWS),
-    match: (r, v) => r.date > daysAgoISO(DATE_WINDOWS[v]),
+    match: (r, v) => referralDay(r) > daysAgoISO(DATE_WINDOWS[v]),
   },
   {
     key: "type",
@@ -78,6 +79,7 @@ function filtersFromFocus(focus) {
   const { key, range } = focus || {};
   const filters = { ...NO_FILTERS, referred: range || ANY };
   if (key === "contact") return { ...filters, followUp: "Yes" };
+  if (key === "cancelled") return { ...filters, status: "Cancelled" };
   if (key === "appointment") return { ...filters, appointment: "Yes" };
   if (REFERRAL_TYPES.includes(key)) return { ...filters, type: key };
   return filters;
@@ -95,8 +97,9 @@ export const COLUMNS = [
   {
     key: "date",
     label: "Referred",
-    value: (r) => r.date,
-    render: (r) => formatMonth(r.date),
+    value: referralDay,
+    // Blank when the form left the referral date empty.
+    render: (r) => formatMonth(r.date) || "—",
   },
   {
     key: "followUp",
@@ -120,13 +123,25 @@ export const COLUMNS = [
 
 export default function ReferralLookup({
   referrals,
+  status = "ready",
   initialFocus,
+  // { filters, search, sort } from before a referral was opened, so Back
+  // returns to the same list.
+  savedState,
   onBack,
   onOpen,
 }) {
-  const [filters, setFilters] = useState(() => filtersFromFocus(initialFocus));
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState({ key: "date", dir: "desc" });
+  const [filters, setFilters] = useState(
+    () => savedState?.filters ?? filtersFromFocus(initialFocus),
+  );
+  const [search, setSearch] = useState(savedState?.search ?? "");
+  const [sort, setSort] = useState(
+    savedState?.sort ?? { key: "date", dir: "desc" },
+  );
+
+  function open(r) {
+    onOpen(r, { filters, search, sort });
+  }
 
   const total = referrals.length;
   const activeFilters = FILTERS.filter((f) => filters[f.key] !== ANY);
@@ -212,7 +227,15 @@ export default function ReferralLookup({
           </span>
         </div>
 
-        {visible.length === 0 ? (
+        {status === "loading" ? (
+          <div className="empty" role="status">
+            <p>Loading referrals…</p>
+          </div>
+        ) : status === "error" && total === 0 ? (
+          <div className="empty">
+            <p>Referrals couldn't be loaded. See the message above.</p>
+          </div>
+        ) : visible.length === 0 ? (
           <div className="empty">
             <p>No referrals match that search.</p>
             <button className="btn btn-secondary" onClick={clearFilters}>
@@ -254,7 +277,7 @@ export default function ReferralLookup({
               </thead>
               <tbody>
                 {visible.map((r) => (
-                  <tr key={r.id} onClick={() => onOpen(r)}>
+                  <tr key={r.id} onClick={() => open(r)}>
                     {COLUMNS.map((c) => (
                       <td key={c.key} className={"col-" + c.key}>
                         {c.key === "clientId" ? (
@@ -262,7 +285,7 @@ export default function ReferralLookup({
                             className="cell-link"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onOpen(r);
+                              open(r);
                             }}
                           >
                             {r.clientId}

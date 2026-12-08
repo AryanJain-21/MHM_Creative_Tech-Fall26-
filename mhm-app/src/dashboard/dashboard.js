@@ -131,8 +131,11 @@ export default function Dashboard() {
     });
   }
 
-  function openReferral(referral) {
-    setView({ page: "form", from: view, referral });
+  // `listState` is the Lookup's filters, search and sort, kept so Back from
+  // the referral returns to the same list.
+  function openReferral(referral, listState) {
+    const from = listState ? { ...view, listState } : view;
+    setView({ page: "form", from, referral });
   }
 
   // Throws if the server rejects the save; ReferralForm shows the message.
@@ -204,7 +207,9 @@ export default function Dashboard() {
         <main className="mhm-main">
           <ReferralLookup
             referrals={referrals}
+            status={dataState}
             initialFocus={view.focus || null}
+            savedState={view.listState}
             onBack={goHome}
             onOpen={openReferral}
           />
@@ -215,6 +220,7 @@ export default function Dashboard() {
         <main className="mhm-main">
           <Metrics
             referrals={referrals}
+            status={dataState}
             onBack={goHome}
             onDrillDown={(focus) => setView({ page: "lookup", focus })}
           />

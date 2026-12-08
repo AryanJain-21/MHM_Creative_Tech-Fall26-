@@ -159,6 +159,11 @@
   grid-template-columns: repeat(3, 1fr);
 }
 
+/* Metrics funnel: four cards, wrapping to two or one per row on narrow screens. */
+.summary-cells.is-funnel {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
 .summary-cell {
   display: flex;
   flex-direction: column;

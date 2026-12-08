@@ -10,6 +10,7 @@ import {
   matchesFocus,
   percent,
   referralCategory,
+  referralDay,
   suppressGroup,
 } from "./referrals";
 
@@ -29,15 +30,22 @@ const PREVIEW_COLUMNS = COLUMNS.filter((c) =>
 
 const PREVIEW_ROWS = 6;
 
+// A referral with no known date only counts toward "All time".
 function inWindow(r, days) {
-  return days === null || r.date > daysAgoISO(days);
+  return days === null || referralDay(r) > daysAgoISO(days);
 }
 
 function inPriorWindow(r, days) {
-  return r.date > daysAgoISO(days * 2) && r.date <= daysAgoISO(days);
+  const day = referralDay(r);
+  return day > daysAgoISO(days * 2) && day <= daysAgoISO(days);
 }
 
-export default function Metrics({ referrals, onBack, onDrillDown }) {
+export default function Metrics({
+  referrals,
+  status = "ready",
+  onBack,
+  onDrillDown,
+}) {
   const [range, setRange] = useState("Last 90 days");
   const [selected, setSelected] = useState(null);
 
@@ -51,10 +59,11 @@ export default function Metrics({ referrals, onBack, onDrillDown }) {
   // would make every number look like a huge jump.
   const prior = useMemo(() => {
     if (days === null) return [];
-    const earliest = referrals.reduce(
-      (min, r) => (r.date < min ? r.date : min),
-      "9999-12-31",
-    );
+    // Undated referrals don't show how far back the data goes.
+    const earliest = referrals.reduce((min, r) => {
+      const day = referralDay(r);
+      return day && day < min ? day : min;
+    }, "9999-12-31");
     if (earliest > daysAgoISO(days * 2)) return [];
     return referrals.filter((r) => inPriorWindow(r, days));
   }, [referrals, days]);
@@ -100,7 +109,19 @@ export default function Metrics({ referrals, onBack, onDrillDown }) {
         ))}
       </div>
 
-      {isSmall(total) ? (
+      {status === "loading" ? (
+        <p className="privacy-note" role="status">
+          Loading referrals…
+        </p>
+      ) : status === "error" && referrals.length === 0 ? (
+        <p className="privacy-note">
+          Referrals couldn't be loaded. See the message above.
+        </p>
+      ) : total === 0 ? (
+        <p className="privacy-note">
+          No referrals in this time range. Try a longer range.
+        </p>
+      ) : isSmall(total) ? (
         <p className="privacy-note">
           Fewer than 5 referrals in this time range. Numbers are hidden to
           protect client privacy. Try a longer range.
@@ -145,7 +166,7 @@ function FunnelCards({ current, prior, days, selected, onSelect }) {
   const priorTotal = prior.length;
 
   return (
-    <div className="summary-cells">
+    <div className="summary-cells is-funnel">
       {FUNNEL.map((step) => {
         const n = current.filter(step.match).length;
         const isTotal = step.key === "all";
@@ -183,7 +204,11 @@ function FunnelCards({ current, prior, days, selected, onSelect }) {
             <span className="summary-value">
               {isTotal ? n : hidden ? "<5" : pct + "%"}
             </span>
-            <Delta delta={delta} days={days} />
+            <Delta
+              delta={delta}
+              days={days}
+              lowerIsBetter={step.lowerIsBetter}
+            />
             <span className="summary-sub">
               {isTotal
                 ? "total referrals"
@@ -207,13 +232,16 @@ function FunnelCards({ current, prior, days, selected, onSelect }) {
   );
 }
 
-// Percent change vs the previous period, with an up/down arrow.
-function Delta({ delta, days }) {
+// Percent change vs the previous period, with an up/down arrow. The arrow
+// shows direction; the color shows good (is-up) or bad (is-down), which flip
+// for metrics where lower is better.
+function Delta({ delta, days, lowerIsBetter = false }) {
   if (delta === null) return <span className="delta" />;
   const up = delta > 0;
   const flat = delta === 0;
+  const good = up !== lowerIsBetter;
   return (
-    <span className={"delta" + (flat ? "" : up ? " is-up" : " is-down")}>
+    <span className={"delta" + (flat ? "" : good ? " is-up" : " is-down")}>
       {!flat && (
         <svg className="delta-arrow" viewBox="0 0 16 16" aria-hidden="true">
           <path
@@ -451,7 +479,7 @@ function MetricDetail({ focus, referrals, total, onClose, onOpenLookup }) {
   const ref = useRef(null);
   const rows = referrals
     .filter((r) => matchesFocus(r, focus))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => referralDay(b).localeCompare(referralDay(a)));
   const shown = rows.slice(0, PREVIEW_ROWS);
   // Hide the rows whenever the Metrics cell for this group is hidden, using
   // the same rules, so the preview never gives away a "<5" count.
