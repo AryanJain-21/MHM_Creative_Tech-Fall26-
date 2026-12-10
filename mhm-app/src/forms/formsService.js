@@ -61,7 +61,7 @@ export function toDbForm(r) {
     ...(r.id !== null && r.id !== undefined ? { formId: Number(r.id) } : {}),
     clientId: r.clientId,
     referralDate: orNull(r.date),
-    patientName: r.patient,
+    patientName: r.patient || "",
     preferredLanguage: orNull(r.language),
     referralType: DB_REFERRAL_TYPES[r.type] ?? r.type,
     healthcareProviderType: orNull(DB_HEALTH_PROVIDERS[r.healthProvider] ?? r.healthProvider),

@@ -711,7 +711,6 @@ export function checkReferral(r, today = todayISO()) {
   const blank = (value) => !String(value || "").trim();
 
   if (blank(r.clientId)) errors.clientId = "Enter the patient's ID.";
-  if (blank(r.patient)) errors.patient = "Enter the patient's name.";
   if (r.date && r.date > today) {
     errors.date = "The referral date can't be in the future.";
   }

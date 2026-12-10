@@ -48,7 +48,6 @@ const LAYOUTS = { list: null, grid: "radio-grid", inline: "radio-inline" };
 const CHECKED_FIELDS = [
   ["clientId", "#clientId"],
   ["date", "#dateMade"],
-  ["patient", "#clientName"],
   ["healthProvider", 'input[name="healthProvider"]'],
   ["socialProvider", 'input[name="socialProvider"]'],
   ["reason", "#reason"],
@@ -58,7 +57,7 @@ const CHECKED_FIELDS = [
   ["otherContact", "#otherContact"],
   ["appointmentDate", "#apptDate"],
 ];
-const SENSITIVE_FIELDS = ["patient", "phone", "email", "otherContact"];
+const SENSITIVE_FIELDS = ["phone", "email", "otherContact"];
 
 // One square of the graph-paper background (--cell in dashboard.css).
 const GRID = 48;
@@ -310,9 +309,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
             <input
               id="clientName"
               {...sensitive("patient", maskName)}
-              {...invalid("patient")}
             />
-            <FieldError field="patient" message={shown.patient} />
           </div>
           <div className="field">
             <label htmlFor="language">Patient’s Preferred Language</label>

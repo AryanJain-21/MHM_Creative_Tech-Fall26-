@@ -59,7 +59,8 @@ const required = (message) => z.string().trim().min(1, message);
 const formShape = {
   clientId: required("Patient ID is required."),
   referralDate: isoDate.nullable(),
-  patientName: required("Patient name is required."),
+  // Optional. Saved as "" rather than null when left blank.
+  patientName: z.string().trim(),
   preferredLanguage: text,
   referralType: z.enum(Object.values(ReferralType)),
   healthcareProviderType: z.enum(Object.values(HealthCareProvider)).nullable(),

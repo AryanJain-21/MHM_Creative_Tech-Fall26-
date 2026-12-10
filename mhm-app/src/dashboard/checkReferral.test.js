@@ -17,13 +17,13 @@ test("a complete referral passes", () => {
   expect(check(valid)).toEqual({});
 });
 
-test("patient ID, name, reason and provider type are required", () => {
+test("patient ID, reason and provider type are required; name is optional", () => {
   expect(Object.keys(check({ type: "Health care" })).sort()).toEqual([
     "clientId",
     "healthProvider",
-    "patient",
     "reason",
   ]);
+  expect(check({ ...valid, patient: "" })).toEqual({});
 });
 
 test("dates must make sense", () => {
