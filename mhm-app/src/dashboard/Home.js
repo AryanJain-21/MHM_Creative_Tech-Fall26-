@@ -75,7 +75,7 @@ export default function Home({
               {loading ? "Loading…" : "No referrals yet"}
             </li>
           )}
-          {/* Client ID rather than name, so names stay off the home screen. */}
+          {/* Patient ID rather than name, so names stay off the home screen. */}
           {recent.map((r) => (
             <li key={r.id}>
               <button className="activity-card" onClick={() => onOpen(r)}>

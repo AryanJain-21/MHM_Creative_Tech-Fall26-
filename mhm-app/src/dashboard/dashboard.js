@@ -5,7 +5,6 @@ import "./login.css";
 import {
   EMPTY_REFERRAL,
   SAMPLE_REFERRALS,
-  nextClientId,
   todayISO,
 } from "./referrals";
 import * as api from "../forms/formsService";
@@ -125,7 +124,6 @@ export default function Dashboard() {
       from: view,
       referral: {
         ...EMPTY_REFERRAL,
-        clientId: nextClientId(referrals),
         date: todayISO(),
       },
     });

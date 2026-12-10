@@ -46,6 +46,7 @@ const LAYOUTS = { list: null, grid: "radio-grid", inline: "radio-inline" };
 // Fields that checkReferral can flag, in the order they appear on the form,
 // with the element to focus when one needs fixing.
 const CHECKED_FIELDS = [
+  ["clientId", "#clientId"],
   ["date", "#dateMade"],
   ["patient", "#clientName"],
   ["healthProvider", 'input[name="healthProvider"]'],
@@ -281,13 +282,15 @@ export default function ReferralForm({ referral, onBack, onSave }) {
 
         <div className="row two">
           <div className="field">
-            <label htmlFor="clientId">Client ID</label>
+            <label htmlFor="clientId">Patient ID</label>
             <input
               className="input"
               id="clientId"
               value={form.clientId}
-              readOnly
+              onChange={(e) => update("clientId", e.target.value)}
+              {...invalid("clientId")}
             />
+            <FieldError field="clientId" message={shown.clientId} />
           </div>
           <div className="field">
             <label htmlFor="dateMade">Date Referral Made</label>
@@ -303,7 +306,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
 
         <div className="row two">
           <div className="field">
-            <label htmlFor="clientName">Client/Patient Name</label>
+            <label htmlFor="clientName">Patient Name</label>
             <input
               id="clientName"
               {...sensitive("patient", maskName)}
@@ -312,7 +315,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
             <FieldError field="patient" message={shown.patient} />
           </div>
           <div className="field">
-            <label htmlFor="language">Client’s Preferred Language</label>
+            <label htmlFor="language">Patient’s Preferred Language</label>
             <input
               className="input"
               id="language"
@@ -381,7 +384,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
         <div className="panel contact-panel">
           <div className="row two">
             <RadioGroup
-              title="Client contactable?"
+              title="Patient contactable?"
               name="okToContact"
               options={YES_NO}
               value={form.okToContact}
@@ -400,7 +403,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
 
           <div className="row two contact-inputs">
             <div className="field">
-              <label htmlFor="phone">Client Phone Number</label>
+              <label htmlFor="phone">Patient Phone Number</label>
               <input
                 type="tel"
                 id="phone"
@@ -411,7 +414,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               <FieldError field="phone" message={shown.phone} />
             </div>
             <div className="field right-stack">
-              <label htmlFor="email">Client Email Address</label>
+              <label htmlFor="email">Patient Email Address</label>
               <input
                 type="email"
                 id="email"

@@ -5,6 +5,7 @@ const check = (fields) =>
   checkReferral(clearSkippedFields({ ...EMPTY_REFERRAL, ...fields }), TODAY);
 
 const valid = {
+  clientId: "MRN-55012",
   patient: "Test Person",
   date: "2026-12-01",
   type: "Health care",
@@ -16,8 +17,9 @@ test("a complete referral passes", () => {
   expect(check(valid)).toEqual({});
 });
 
-test("name, reason and provider type are required", () => {
+test("patient ID, name, reason and provider type are required", () => {
   expect(Object.keys(check({ type: "Health care" })).sort()).toEqual([
+    "clientId",
     "healthProvider",
     "patient",
     "reason",

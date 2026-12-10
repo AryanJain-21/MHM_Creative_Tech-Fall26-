@@ -159,7 +159,7 @@ describe("Metrics with database rows", () => {
     expect(screen.queryByText("<5")).not.toBeInTheDocument();
     expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
 
-    // The "Other" type has 1 referral; clicking it lists that client.
+    // The "Other" type has 1 referral; clicking it lists that patient.
     fireEvent.click(screen.getByRole("button", { name: /^Other\s*\d/ }));
     expect(screen.getByText("1 referrals · 11% of all")).toBeInTheDocument();
     expect(screen.getByText("FV-20009")).toBeInTheDocument();

@@ -89,7 +89,7 @@ function filtersFromFocus(focus) {
 // purpose: no name, reason (health details), or contact info. Those only
 // show when a referral is opened.
 export const COLUMNS = [
-  { key: "clientId", label: "Client ID", value: (r) => r.clientId },
+  { key: "clientId", label: "Patient ID", value: (r) => r.clientId },
   { key: "language", label: "Language", value: (r) => r.language },
   { key: "type", label: "Type", value: (r) => r.type },
   { key: "provider", label: "Provider", value: referralCategory },
@@ -201,7 +201,7 @@ export default function ReferralLookup({
           <input
             className="search"
             type="search"
-            placeholder="Search client ID, organization, provider"
+            placeholder="Search patient ID, organization, provider"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             autoFocus

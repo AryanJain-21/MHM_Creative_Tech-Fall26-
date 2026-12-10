@@ -57,9 +57,9 @@ const text = z.string().nullable();
 const required = (message) => z.string().trim().min(1, message);
 
 const formShape = {
-  clientId: required("Client ID is required."),
+  clientId: required("Patient ID is required."),
   referralDate: isoDate.nullable(),
-  patientName: required("Client/patient name is required."),
+  patientName: required("Patient name is required."),
   preferredLanguage: text,
   referralType: z.enum(Object.values(ReferralType)),
   healthcareProviderType: z.enum(Object.values(HealthCareProvider)).nullable(),
@@ -71,7 +71,7 @@ const formShape = {
   contactMethod: z.enum(Object.values(ContactMethod)).nullable(),
   phoneNumber: text,
   phoneNumberPreferredContactMethod: z.enum(["Call", "Text", "Call, Text"]).nullable(),
-  followupEmail: z.email("Enter a valid client email address.").nullable(),
+  followupEmail: z.email("Enter a valid patient email address.").nullable(),
   otherContactInfo: text,
   appointmentMade: z.boolean().nullable(),
   appointmentDate: isoDate.nullable(),

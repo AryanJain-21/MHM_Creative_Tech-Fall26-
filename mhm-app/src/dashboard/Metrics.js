@@ -121,8 +121,8 @@ export default function Metrics({
         </p>
       ) : (
         <>
-          <section className="summary" aria-label="Connecting clients to care">
-            <h2 className="summary-heading">Connecting clients to care</h2>
+          <section className="summary" aria-label="Connecting patients to care">
+            <h2 className="summary-heading">Connecting patients to care</h2>
             <FunnelCards
               current={current}
               prior={prior}

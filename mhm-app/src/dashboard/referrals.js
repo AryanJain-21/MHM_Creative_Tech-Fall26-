@@ -569,7 +569,7 @@ function generateReferrals(count, days) {
             : [],
         email:
           contactMethod === "Email"
-            ? "client" + (10400 + i) + "@example.com"
+            ? "patient" + (10400 + i) + "@example.com"
             : "",
         otherContact:
           contactMethod === "Other" ? "Through a family member" : "",
@@ -603,15 +603,6 @@ export function daysAgoISO(n) {
 // "" when neither is known.
 export function referralDay(r) {
   return r.date || (r.createdDate || "").slice(0, 10);
-}
-
-// Next ID in the FV-##### sequence, one past the highest in use.
-export function nextClientId(referrals) {
-  const highest = referrals.reduce((max, r) => {
-    const n = parseInt((r.clientId || "").replace(/\D/g, ""), 10);
-    return Number.isNaN(n) ? max : Math.max(max, n);
-  }, 10000);
-  return "FV-" + String(highest + 1).padStart(5, "0");
 }
 
 export function todayISO() {
@@ -719,7 +710,8 @@ export function checkReferral(r, today = todayISO()) {
   const errors = {};
   const blank = (value) => !String(value || "").trim();
 
-  if (blank(r.patient)) errors.patient = "Enter the client's name.";
+  if (blank(r.clientId)) errors.clientId = "Enter the patient's ID.";
+  if (blank(r.patient)) errors.patient = "Enter the patient's name.";
   if (r.date && r.date > today) {
     errors.date = "The referral date can't be in the future.";
   }
@@ -732,24 +724,24 @@ export function checkReferral(r, today = todayISO()) {
   if (blank(r.reason)) errors.reason = "Enter the reason for the referral.";
 
   if (r.okToContact === "Yes" && !r.contactMethod) {
-    errors.contactMethod = "Pick how to contact the client.";
+    errors.contactMethod = "Pick how to contact the patient.";
   }
   if (r.contactMethod === "Phone") {
     // 10 digits, or 11 starting with the US country code 1.
     const digits = (r.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
-    if (blank(r.phone)) errors.phone = "Enter the client's phone number.";
+    if (blank(r.phone)) errors.phone = "Enter the patient's phone number.";
     else if (digits.length !== 10) {
       errors.phone = "Enter a 10-digit phone number, like 617-555-0142.";
     }
   }
   if (r.contactMethod === "Email") {
-    if (blank(r.email)) errors.email = "Enter the client's email address.";
+    if (blank(r.email)) errors.email = "Enter the patient's email address.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim())) {
       errors.email = "Enter a full email address, like name@example.com.";
     }
   }
   if (r.contactMethod === "Other" && blank(r.otherContact)) {
-    errors.otherContact = "Describe how to reach the client.";
+    errors.otherContact = "Describe how to reach the patient.";
   }
 
   if (r.appointmentMade === "Yes") {
