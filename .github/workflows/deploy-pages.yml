@@ -38,12 +38,9 @@ jobs:
 
       - run: npm run build
         env:
-          # Pages only serves static files, so express-api can't run there.
-          # Left unset, the site runs on built-in sample data (demo mode).
-          # To use the database, host express-api over HTTPS and set these
-          # three repository variables. The Supabase key must be the
-          # publishable (anon) key, never the service-role key.
-          REACT_APP_EXPRESS_API_URL: ${{ vars.REACT_APP_EXPRESS_API_URL }}
+          # Repository variables. Left unset, the site runs on built-in sample
+          # data (demo mode). The key must be the publishable key, which is
+          # safe in the browser; never the service-role key.
           REACT_APP_SUPABASE_PROJECT_URL: ${{ vars.REACT_APP_SUPABASE_PROJECT_URL }}
           REACT_APP_SUPABASE_PUBLISHABLE_KEY: ${{ vars.REACT_APP_SUPABASE_PUBLISHABLE_KEY }}
 

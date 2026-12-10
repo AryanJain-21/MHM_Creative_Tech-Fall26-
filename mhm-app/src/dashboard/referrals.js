@@ -85,7 +85,7 @@ function sample(fields) {
   return { ...EMPTY_REFERRAL, ...fields };
 }
 
-// Dummy data for now. Swap this for a fetch to express-api later.
+// Sample referrals for demo mode (no Supabase settings).
 const HANDWRITTEN_REFERRALS = [
   sample({
     id: 1,
@@ -631,7 +631,8 @@ export function formatMonth(iso) {
 }
 
 // Masks for contact details shown before staff choose to reveal them.
-// This is display-only: real protection has to happen on the server.
+// This is display-only: the real protection is in the database, where only
+// signed-in staff can read referrals.
 export function maskName(name) {
   return name
     .split(/\s+/)

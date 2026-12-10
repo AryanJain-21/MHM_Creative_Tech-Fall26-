@@ -1,5 +1,5 @@
 // Values and validation for rows in public."FORM_RESPONSES".
-// Keep in sync with express-api/forms/types.js and supabase/migrations.
+// Keep in sync with supabase/migrations.
 //
 // Plain JavaScript on purpose: react-scripts 5 only supports TypeScript 4.9,
 // and zod 4's types need TypeScript 5.5+.
@@ -88,10 +88,10 @@ function checkContactDetails(form, ctx) {
   }
 }
 
-// Body of POST /api/forms. formId, createdBy and createdDate are set by the database.
+// A new referral's row. formId, createdBy and createdDate are set by the database.
 export const NewFormResponse = z.object(formShape).superRefine(checkContactDetails);
 
-// Body of PUT /api/forms. updatedBy and updatedDate are set by express-api.
+// An edited referral's row. formsService adds updatedBy and updatedDate.
 export const FormResponseUpdate = z
   .object({ ...formShape, formId: z.number().int() })
   .superRefine(checkContactDetails);

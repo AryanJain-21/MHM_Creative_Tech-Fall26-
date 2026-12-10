@@ -50,7 +50,7 @@ function DataStatus({ state, error, onRetry }) {
     <p className="data-status is-sample">
       {process.env.NODE_ENV === "production"
         ? "Demo mode: showing sample data. Changes aren't saved."
-        : "Showing sample data. Set REACT_APP_EXPRESS_API_URL and the REACT_APP_SUPABASE_* values in mhm-app/.env to use the database."}
+        : "Showing sample data. Set the REACT_APP_SUPABASE_* values in mhm-app/.env to use the database."}
     </p>
   );
 }
@@ -138,7 +138,7 @@ export default function Dashboard() {
     setView({ page: "form", from, referral });
   }
 
-  // Throws if the server rejects the save; ReferralForm shows the message.
+  // Throws if the database rejects the save; ReferralForm shows the message.
   async function saveReferral(updated) {
     const isNew = updated.id === null;
     let saved;

@@ -1,22 +1,20 @@
-// Client for express-api's /api/forms routes (Supabase "FORM_RESPONSES" table).
+// Reads and saves referrals in the Supabase "FORM_RESPONSES" table.
 //
 // The dashboard and the database name things differently, so this file converts
 // between the two:
 //   dashboard referral (see dashboard/referrals.js)  <->  database row (see forms/types.js)
 //
-// Every request carries the signed-in user's Supabase access token; express-api
-// runs the query as that user, so the table's row-level security applies.
-import axios from "axios";
+// Queries run as the signed-in user (Supabase sends their access token), so the
+// table's row-level security decides what they can see and change: signed-in
+// staff only.
 import { isSupabaseConfigured, supabase } from "../supabaseClient";
 import { PHONE_PREFERENCES, STATUSES } from "../dashboard/referrals";
 import { FormResponseUpdate, NewFormResponse } from "./types";
 
-const API_URL = process.env.REACT_APP_EXPRESS_API_URL;
+const TABLE = "FORM_RESPONSES";
 
-// Without the API and Supabase settings, the dashboard falls back to sample data.
-export const isApiConfigured = Boolean(API_URL) && isSupabaseConfigured;
-
-const http = axios.create({ baseURL: API_URL, timeout: 20000 });
+// Without the Supabase settings, the dashboard falls back to sample data.
+export const isApiConfigured = isSupabaseConfigured;
 
 // ---- Dashboard labels -> database values ----
 
@@ -127,51 +125,51 @@ function validate(schema, form) {
   return result.data;
 }
 
-// ---- HTTP ----
+// ---- Database ----
 
-// The signed-in user's access token. getSession() refreshes it when needed.
-async function authHeaders() {
-  const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-  if (!session) throw new Error("You're signed out. Sign in again to continue.");
-  return { headers: { Authorization: `Bearer ${session.access_token}` } };
+// The signed-in user. getSession() refreshes their access token when needed.
+async function currentUser() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("You're signed out. Sign in again to continue.");
+  return data.session.user;
 }
 
-// Turns axios errors into one readable sentence for the UI.
-async function request(method, path, body) {
-  const config = await authHeaders();
-  try {
-    const { data } = await http.request({ method, url: path, data: body, ...config });
-    return data;
-  } catch (err) {
-    if (err.response) {
-      const message = err.response.data?.message || err.message;
-      throw new Error(`The referral server returned an error: ${message}`);
-    }
-    throw new Error(`Can't reach the referral server at ${API_URL}. Is express-api running?`);
-  }
+// Runs a query and turns a failure into one readable sentence for the UI.
+async function run(query) {
+  const { data, error } = await query;
+  if (error) throw new Error(`The database returned an error: ${error.message}`);
+  return data;
 }
-
-// ---- API calls ----
 
 export async function listReferrals() {
-  const rows = await request("get", "/api/forms");
+  await currentUser();
+  const rows = await run(
+    supabase.from(TABLE).select().order("referralDate", { ascending: false }),
+  );
   return rows.map(fromDbForm);
 }
 
-export async function getReferral(id) {
-  return fromDbForm(await request("get", `/api/forms/${encodeURIComponent(id)}`));
-}
-
+// formId, createdBy and createdDate are filled in by the database.
 export async function createReferral(referral) {
+  await currentUser();
   const { formId, ...form } = toDbForm(referral);
-  return fromDbForm(await request("post", "/api/forms", validate(NewFormResponse, form)));
+  const row = await run(
+    supabase.from(TABLE).insert(validate(NewFormResponse, form)).select().single(),
+  );
+  return fromDbForm(row);
 }
 
 export async function updateReferral(referral) {
-  const form = validate(FormResponseUpdate, toDbForm(referral));
-  return fromDbForm(await request("put", "/api/forms", form));
-}
-
-export async function deleteReferral(id) {
-  return request("delete", `/api/forms/${encodeURIComponent(id)}`);
+  const user = await currentUser();
+  const { formId, ...form } = validate(FormResponseUpdate, toDbForm(referral));
+  const row = await run(
+    supabase
+      .from(TABLE)
+      .update({ ...form, updatedBy: user.id, updatedDate: new Date().toISOString() })
+      .eq("formId", formId)
+      .select()
+      .maybeSingle(),
+  );
+  if (!row) throw new Error("This referral was deleted or can't be changed.");
+  return fromDbForm(row);
 }
