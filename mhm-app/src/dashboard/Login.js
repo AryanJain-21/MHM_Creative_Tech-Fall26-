@@ -146,9 +146,7 @@ export default function Login({ onLogin }) {
           disabled={isApiConfigured}
         >
           <img className="sso-shield" src={harvardShield} alt="" />
-          {isApiConfigured
-            ? "Harvard Med SSO (coming soon)"
-            : "Sign in with Harvard Med SSO"}
+          Sign in with Harvard Med SSO
         </button>
       </main>
     </div>
