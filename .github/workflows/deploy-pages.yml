@@ -38,12 +38,14 @@ jobs:
 
       - run: npm run build
         env:
-          # Pages only serves static files, so the Express API can't run
-          # there. Left unset, the site runs on built-in sample data.
-          # Only set this repository variable once the API is hosted
-          # somewhere over HTTPS *and* requires sign-in; otherwise anyone
-          # with the link could read and change patient referrals.
-          REACT_APP_SHEET_API_URL: ${{ vars.REACT_APP_SHEET_API_URL }}
+          # Pages only serves static files, so express-api can't run there.
+          # Left unset, the site runs on built-in sample data (demo mode).
+          # To use the database, host express-api over HTTPS and set these
+          # three repository variables. The Supabase key must be the
+          # publishable (anon) key, never the service-role key.
+          REACT_APP_EXPRESS_API_URL: ${{ vars.REACT_APP_EXPRESS_API_URL }}
+          REACT_APP_SUPABASE_PROJECT_URL: ${{ vars.REACT_APP_SUPABASE_PROJECT_URL }}
+          REACT_APP_SUPABASE_PUBLISHABLE_KEY: ${{ vars.REACT_APP_SUPABASE_PUBLISHABLE_KEY }}
 
       - uses: actions/configure-pages@v6
 

@@ -6,6 +6,7 @@ import {
   STATUSES,
   STATUS_HELP,
   YES_NO,
+  checkReferral,
   clearSkippedFields,
   maskEmail,
   maskName,
@@ -42,6 +43,30 @@ const SOCIAL_OPTIONS = [
 
 const LAYOUTS = { list: null, grid: "radio-grid", inline: "radio-inline" };
 
+// Fields that checkReferral can flag, in the order they appear on the form,
+// with the element to focus when one needs fixing.
+const CHECKED_FIELDS = [
+  ["date", "#dateMade"],
+  ["patient", "#clientName"],
+  ["healthProvider", 'input[name="healthProvider"]'],
+  ["socialProvider", 'input[name="socialProvider"]'],
+  ["reason", "#reason"],
+  ["contactMethod", 'input[name="contactMethod"]'],
+  ["phone", "#phone"],
+  ["email", "#email"],
+  ["otherContact", "#otherContact"],
+  ["appointmentDate", "#apptDate"],
+];
+const SENSITIVE_FIELDS = ["patient", "phone", "email", "otherContact"];
+
+function FieldError({ field, message }) {
+  return message ? (
+    <p className="field-error" id={field + "-error"}>
+      {message}
+    </p>
+  ) : null;
+}
+
 function RadioGroup({
   title,
   name,
@@ -50,6 +75,7 @@ function RadioGroup({
   onChange,
   layout = "list",
   disabled = false,
+  error = "",
 }) {
   const titleId = name + "-title";
   const radios = options.map((option) => {
@@ -75,6 +101,8 @@ function RadioGroup({
       className={"group" + (disabled ? " is-disabled" : "")}
       role="radiogroup"
       aria-labelledby={titleId}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? name + "-error" : undefined}
     >
       <div className="group-title" id={titleId}>
         {title}
@@ -84,6 +112,7 @@ function RadioGroup({
       ) : (
         radios
       )}
+      <FieldError field={name} message={error} />
     </div>
   );
 }
@@ -91,9 +120,10 @@ function RadioGroup({
 // Always a real date input, so typing a date works. While empty and not
 // focused, CSS hides the "mm/dd/yyyy" text so it looks blank like the Figma
 // (`data-empty`, see site.css). The calendar icon opens the picker.
-function DateInput({ id, value, onChange, disabled }) {
+function DateInput({ id, value, onChange, disabled, ...rest }) {
   return (
     <input
+      {...rest}
       className="input date-input"
       id={id}
       type="date"
@@ -109,15 +139,26 @@ export default function ReferralForm({ referral, onBack, onSave }) {
   // Fill in any fields missing from older or partial records.
   const [form, setForm] = useState({ ...EMPTY_REFERRAL, ...referral });
   const isNew = referral.id === null;
-  const canSave = form.patient.trim() && form.reason.trim();
   const wantsFollowUp = form.okToContact === "Yes";
   // Existing referrals open with name and contact details masked.
   const [revealed, setRevealed] = useState(isNew);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  // Problems are shown after the first try at saving, then update as you type.
+  const [showErrors, setShowErrors] = useState(false);
+  const errors = checkReferral(clearSkippedFields(form));
+  const shown = showErrors ? errors : {};
+  const errorCount = Object.keys(errors).length;
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  // Marks an input as invalid and links it to its message.
+  function invalid(field) {
+    return shown[field]
+      ? { "aria-invalid": true, "aria-describedby": field + "-error" }
+      : {};
   }
 
   // Props for a name/contact input: masked and read-only until revealed.
@@ -137,7 +178,15 @@ export default function ReferralForm({ referral, onBack, onSave }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!canSave || saving) return;
+    if (saving) return;
+    if (errorCount) {
+      setShowErrors(true);
+      // A masked field can't be fixed, so show the details if one is flagged.
+      if (SENSITIVE_FIELDS.some((f) => errors[f])) setRevealed(true);
+      const [, selector] = CHECKED_FIELDS.find(([f]) => errors[f]) || [];
+      if (selector) document.querySelector(".form-page " + selector)?.focus();
+      return;
+    }
     setSaving(true);
     setSaveError("");
     try {
@@ -160,7 +209,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
         {isNew ? "Create a New Referral" : "Referral " + form.clientId}
       </h1>
 
-      <form onSubmit={handleSubmit} autoComplete="off">
+      <form onSubmit={handleSubmit} autoComplete="off" noValidate>
         {!isNew && (
           <div className="panel followup-panel">
             <div className="privacy-row">
@@ -216,14 +265,21 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               id="dateMade"
               value={form.date}
               onChange={(v) => update("date", v)}
+              {...invalid("date")}
             />
+            <FieldError field="date" message={shown.date} />
           </div>
         </div>
 
         <div className="row two">
           <div className="field">
             <label htmlFor="clientName">Client/Patient Name</label>
-            <input id="clientName" {...sensitive("patient", maskName)} />
+            <input
+              id="clientName"
+              {...sensitive("patient", maskName)}
+              {...invalid("patient")}
+            />
+            <FieldError field="patient" message={shown.patient} />
           </div>
           <div className="field">
             <label htmlFor="language">Client’s Preferred Language</label>
@@ -254,6 +310,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               onChange={(v) => update("healthProvider", v)}
               layout="grid"
               disabled={form.type !== "Health care"}
+              error={shown.healthProvider}
             />
             <RadioGroup
               title="Social Service Provider Type"
@@ -263,6 +320,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               onChange={(v) => update("socialProvider", v)}
               layout="grid"
               disabled={form.type !== "Social service"}
+              error={shown.socialProvider}
             />
           </div>
         </div>
@@ -284,7 +342,9 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               id="reason"
               value={form.reason}
               onChange={(e) => update("reason", e.target.value)}
+              {...invalid("reason")}
             />
+            <FieldError field="reason" message={shown.reason} />
           </div>
         </div>
 
@@ -304,6 +364,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               value={form.contactMethod}
               onChange={(v) => update("contactMethod", v)}
               disabled={!wantsFollowUp}
+              error={shown.contactMethod}
             />
           </div>
 
@@ -314,8 +375,10 @@ export default function ReferralForm({ referral, onBack, onSave }) {
                 type="tel"
                 id="phone"
                 {...sensitive("phone", maskPhone, "input white")}
+                {...invalid("phone")}
                 disabled={!wantsFollowUp || form.contactMethod !== "Phone"}
               />
+              <FieldError field="phone" message={shown.phone} />
             </div>
             <div className="field right-stack">
               <label htmlFor="email">Client Email Address</label>
@@ -323,16 +386,20 @@ export default function ReferralForm({ referral, onBack, onSave }) {
                 type="email"
                 id="email"
                 {...sensitive("email", maskEmail, "input white")}
+                {...invalid("email")}
                 disabled={!wantsFollowUp || form.contactMethod !== "Email"}
               />
+              <FieldError field="email" message={shown.email} />
               <label htmlFor="otherContact" className="spaced">
                 Other Contact Form/Information
               </label>
               <input
                 id="otherContact"
                 {...sensitive("otherContact", maskText, "input white")}
+                {...invalid("otherContact")}
                 disabled={!wantsFollowUp || form.contactMethod !== "Other"}
               />
+              <FieldError field="otherContact" message={shown.otherContact} />
             </div>
           </div>
         </div>
@@ -352,6 +419,11 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               value={form.appointmentDate}
               onChange={(v) => update("appointmentDate", v)}
               disabled={form.appointmentMade !== "Yes"}
+              {...invalid("appointmentDate")}
+            />
+            <FieldError
+              field="appointmentDate"
+              message={shown.appointmentDate}
             />
           </div>
         </div>
@@ -362,14 +434,14 @@ export default function ReferralForm({ referral, onBack, onSave }) {
               Couldn't save this referral. {saveError}
             </p>
           )}
-          {!canSave && (
-            <p className="field-help">Patient name and reason are required.</p>
+          {showErrors && errorCount > 0 && (
+            <p className="form-error-summary" role="alert">
+              {errorCount === 1
+                ? "Fix the highlighted field to save."
+                : `Fix the ${errorCount} highlighted fields to save.`}
+            </p>
           )}
-          <button
-            type="submit"
-            className="submit-btn"
-            disabled={!canSave || saving}
-          >
+          <button type="submit" className="submit-btn" disabled={saving}>
             {saving ? "Saving…" : isNew ? "Create Referral" : "Save Changes"}
           </button>
         </div>

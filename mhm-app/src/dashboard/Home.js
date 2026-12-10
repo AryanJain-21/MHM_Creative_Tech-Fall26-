@@ -1,4 +1,4 @@
-import { referralCategory } from "./referrals";
+import { referralCategory, referralDay } from "./referrals";
 import {
   LookupIcon,
   MetricsIcon,
@@ -18,7 +18,7 @@ export default function Home({
   onOpen,
 }) {
   const recent = [...referrals]
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => referralDay(b).localeCompare(referralDay(a)))
     .slice(0, RECENT_COUNT);
 
   return (

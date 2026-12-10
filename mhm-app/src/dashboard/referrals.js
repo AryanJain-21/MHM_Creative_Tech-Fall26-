@@ -710,3 +710,53 @@ export function clearSkippedFields(r) {
   if (out.appointmentMade !== "Yes") out.appointmentDate = "";
   return out;
 }
+
+// Quality checks run before a referral is saved. Takes a referral that has
+// been through clearSkippedFields, so skipped questions are never flagged.
+// Returns { field: message } for each problem; empty when it's fine to save.
+export function checkReferral(r, today = todayISO()) {
+  const errors = {};
+  const blank = (value) => !String(value || "").trim();
+
+  if (blank(r.patient)) errors.patient = "Enter the client's name.";
+  if (r.date && r.date > today) {
+    errors.date = "The referral date can't be in the future.";
+  }
+  if (r.type === "Health care" && !r.healthProvider) {
+    errors.healthProvider = "Pick a healthcare provider type.";
+  }
+  if (r.type === "Social service" && !r.socialProvider) {
+    errors.socialProvider = "Pick a social service provider type.";
+  }
+  if (blank(r.reason)) errors.reason = "Enter the reason for the referral.";
+
+  if (r.okToContact === "Yes" && !r.contactMethod) {
+    errors.contactMethod = "Pick how to contact the client.";
+  }
+  if (r.contactMethod === "Phone") {
+    // 10 digits, or 11 starting with the US country code 1.
+    const digits = (r.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+    if (blank(r.phone)) errors.phone = "Enter the client's phone number.";
+    else if (digits.length !== 10) {
+      errors.phone = "Enter a 10-digit phone number, like 617-555-0142.";
+    }
+  }
+  if (r.contactMethod === "Email") {
+    if (blank(r.email)) errors.email = "Enter the client's email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim())) {
+      errors.email = "Enter a full email address, like name@example.com.";
+    }
+  }
+  if (r.contactMethod === "Other" && blank(r.otherContact)) {
+    errors.otherContact = "Describe how to reach the client.";
+  }
+
+  if (r.appointmentMade === "Yes") {
+    if (!r.appointmentDate) {
+      errors.appointmentDate = "Enter the appointment date.";
+    } else if (r.date && r.appointmentDate < r.date) {
+      errors.appointmentDate = "The appointment can't be before the referral date.";
+    }
+  }
+  return errors;
+}
