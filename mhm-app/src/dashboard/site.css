@@ -87,6 +87,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* Lets the dashboard read this area's height (100cqh) to end on a line. */
+  container-type: size;
 }
 .mhm-home .dashboard { flex: 1; }
 
@@ -127,13 +129,21 @@
 /* Two rows shared by both columns (subgrid), laid on the graph paper:
    the greeting and "Recent Activity" have their baselines on the second
    grid line, and the tiles and the activity list start one square below. */
+/* Home, laid on the graph paper: the greeting and "Recent Activity" sit on
+   the second grid line, and the tiles and the activity list fill the rest
+   of the window, starting one square lower and ending on the same line.
+   Centered, at most 1440px wide. */
 .dashboard {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr minmax(380px, 600px);
+  grid-template-columns: minmax(0, 3fr) minmax(340px, 2fr);
   grid-template-rows: minmax(calc(2 * var(--cell)), auto) minmax(0, 1fr);
-  column-gap: 40px;
-  row-gap: var(--cell);
-  padding: 0 28px clamp(16px, 4vh, 40px) var(--cell);
+  gap: var(--cell);
+  /* Bottom padding of 24-71px: whatever makes the content end exactly on
+     a grid line (100cqh = height of the page area). */
+  padding: 0 var(--cell) calc(mod(100cqh - 24px, var(--cell)) + 24px);
   min-height: 0;
 }
 .dash-left,
@@ -143,57 +153,71 @@
   grid-template-rows: subgrid;
   min-height: 0;
 }
+/* The greeting measures its own width (100cqw) to fit long names. */
 .greeting {
+  container-type: inline-size;
+  align-self: end;
   font-family: var(--font-head);
   font-weight: 500;
-  font-size: clamp(40px, 5vw, 66px);
+}
+.greeting-text {
+  display: block;
+  /* Usual size, unless the name is too long for one line: then shrink to fit
+     (a capital is about 0.58em wide), but never below 24px. */
+  font-size: min(clamp(34px, 3.4vw, 48px), max(24px, 100cqw / (var(--chars, 20) * 0.58)));
   line-height: var(--cell);
   position: relative;
   top: calc(24px - 0.332em); /* Karla: baseline on the grid line */
-  align-self: end;
+  overflow-wrap: anywhere;
 }
-/* The tiles area takes the height left under the greeting, and each tile
-   sizes itself to fit it (cqh/cqw = % of this area): whole grid squares,
-   5 (240px) at most and 3 at least, with one square between tiles, so the
-   tiles line up with the graph paper. */
+.greeting-name { display: inline-block; }
+/* New Referral and Referral Lookup side by side, Metrics across the full
+   width below. The tiles fill the area under the greeting (100cqw/100cqh =
+   this area, always whole grid squares tall): each row is a whole number
+   of squares (3 to 8, about as tall as the tile is wide at most), one
+   square apart. When the squares don't split evenly, the top row gets the extra
+   one, so both columns of the page end on the same line. */
 .tiles {
-  --tile-gap: var(--cell);
-  min-height: 0;
   container-type: size;
+  min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, max-content);
+  grid-template-columns: 1fr 1fr;
   align-content: start;
-  gap: var(--tile-gap);
+  gap: var(--cell);
 }
 .tile {
-  --tile: max(
+  --tile-w: calc((100cqw - var(--cell)) / 2);
+  --row-2: clamp(
     calc(3 * var(--cell)),
-    round(
-      down,
-      min(240px, (100cqh - var(--tile-gap)) / 2, (100cqw - var(--tile-gap)) / 2),
-      var(--cell)
-    )
+    round(down, min((100cqh - var(--cell)) / 2, var(--tile-w)), var(--cell)),
+    calc(7 * var(--cell))
   );
-  position: relative;
-  width: var(--tile);
-  height: var(--tile);
+  --row-1: min(
+    100cqh - var(--cell) - var(--row-2),
+    round(down, var(--tile-w) * 1.15, var(--cell)),
+    calc(8 * var(--cell))
+  );
+  /* Words, icon and inset follow the top tiles' shorter side, up to
+     240px; every tile uses the same size so the labels match. */
+  --tile: min(var(--tile-w), var(--row-1), 240px);
   --tile-inset: calc(var(--tile) * 0.1);
+  position: relative;
+  height: max(var(--row-1), var(--row-2));
   border: none;
   border-radius: 16px;
   padding: 0;
   color: var(--white);
   text-align: left;
-  vertical-align: top;
   cursor: pointer;
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
+.tile-wide { grid-column: span 2; height: var(--row-2); }
 .tile:hover { transform: translateY(-3px); box-shadow: 0 8px 14px rgba(0, 0, 0, 0.3); }
 .tile-crimson { background: var(--crimson); }
 .tile-teal    { background: var(--teal); }
 .tile-black   { background: var(--black); }
-/* Label, icon and the space around them scale with the tile
-   (47px text, 70px icon and 24px inset at full size). */
+/* (47px text, 70px icon and 24px inset at full size) */
 .tile-label {
   font-family: var(--font-head);
   font-weight: 500;
@@ -216,7 +240,7 @@
 .activity-title {
   font-family: var(--font-head);
   font-weight: 500;
-  font-size: 34px;
+  font-size: clamp(26px, 2.4vw, 34px);
   text-align: right;
   line-height: var(--cell);
   position: relative;
@@ -252,9 +276,19 @@
   cursor: pointer;
 }
 .activity-card:hover { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); }
-.avatar { width: 58px; height: 58px; flex-shrink: 0; }
-.activity-name { display: block; font-family: var(--font-head); font-size: 28px; line-height: 1.1; }
-.activity-info { display: block; font-family: var(--font-head); font-style: italic; font-size: 28px; line-height: 1.1; }
+.activity-card > span { min-width: 0; }
+.avatar { width: clamp(44px, 4vw, 58px); height: clamp(44px, 4vw, 58px); flex-shrink: 0; }
+.activity-name,
+.activity-info {
+  display: block;
+  font-family: var(--font-head);
+  font-size: clamp(20px, 1.9vw, 28px);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.activity-info { font-style: italic; }
 .activity-empty { font-family: var(--font-head); font-style: italic; font-size: 22px; padding: 10px 18px; }
 
 /* ---------- Referral form ---------- */
@@ -448,10 +482,11 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 @media (max-width: 960px) {
   /* Stacked layout: back to a normal scrolling page. */
   .mhm-home { display: block; height: auto; }
+  .mhm-home > .mhm-canvas { container-type: normal; }
   /* Everything stays on the grid: greeting baseline on the second line,
      then tiles, heading and list each one square apart. */
   .dashboard {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     row-gap: var(--cell);
     padding: var(--cell) 20px 24px;
@@ -465,14 +500,12 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
     gap: var(--cell) 24px;
     margin-top: var(--cell);
   }
-  /* Each tile is half the screen wide, and as tall as the whole grid
-     squares that fit in that width. Its words, icon and inset scale with
-     the width (100cqw), up to the full 240px size. */
-  .tile {
-    --tile: min(100cqw, 240px);
-    container-type: inline-size;
-    width: 100%;
-    height: round(down, (100vw - 64px) / 2, var(--cell));
+  /* Each tile is half the screen wide and as tall as the whole grid
+     squares that fit in that width (5 at most); Metrics spans both. */
+  .tile,
+  .tile-wide {
+    --tile: round(down, min((100vw - 64px) / 2, 240px), var(--cell));
+    height: var(--tile);
   }
   .greeting,
   .activity-title { align-self: auto; }
@@ -491,6 +524,13 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
   .site-header { flex-wrap: wrap; gap: 10px 16px; padding: 14px 16px; }
   .account { margin-left: auto; }
   .profile-icon { width: 44px; height: 44px; }
+}
+/* The narrowest phones (320px): logo and title fit beside each other. */
+@media (max-width: 360px) {
+  .brand { gap: 12px; }
+  .brand-title { font-size: 20px; }
+  .logo { height: 40px; }
+  .brand-divider { height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tile { transition: none; }

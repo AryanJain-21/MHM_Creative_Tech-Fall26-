@@ -21,10 +21,25 @@ export default function Home({
     .sort((a, b) => referralDay(b).localeCompare(referralDay(a)))
     .slice(0, RECENT_COUNT);
 
+  const name = userName.toUpperCase();
+  const at = name.indexOf("@");
+
   return (
     <main className="dashboard">
       <section className="dash-left">
-        <h1 className="greeting">Hello, {userName.toUpperCase()}</h1>
+        {/* --chars lets the CSS shrink a long name or email to fit one line.
+            If it still has to wrap, the name moves under "Hello," in one
+            piece, and only an email too long even for that breaks at "@". */}
+        <h1 className="greeting" style={{ "--chars": name.length + 7 }}>
+          <span className="greeting-text">
+            Hello,{" "}
+            <span className="greeting-name">
+              {name.slice(0, at + 1)}
+              {at >= 0 && <wbr />}
+              {name.slice(at + 1)}
+            </span>
+          </span>
+        </h1>
 
         <nav className="tiles" aria-label="Dashboard actions">
           <button className="tile tile-crimson" onClick={onNew}>
@@ -43,7 +58,7 @@ export default function Home({
             </span>
             <LookupIcon className="tile-icon" />
           </button>
-          <button className="tile tile-black" onClick={onMetrics}>
+          <button className="tile tile-black tile-wide" onClick={onMetrics}>
             <span className="tile-label">Metrics</span>
             <MetricsIcon className="tile-icon" />
           </button>

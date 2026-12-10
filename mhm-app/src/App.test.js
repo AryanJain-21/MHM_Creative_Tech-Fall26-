@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 
+// These tests cover demo mode (sample data, no sign-in server), so they
+// pass the same way whether or not mhm-app/.env holds real Supabase values.
+jest.mock('./forms/formsService', () => ({
+  ...jest.requireActual('./forms/formsService'),
+  isApiConfigured: false,
+}));
+
 test('starts on the login page', () => {
   render(<App />);
   expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
