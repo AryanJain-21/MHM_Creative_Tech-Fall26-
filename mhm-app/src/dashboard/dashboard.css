@@ -30,13 +30,21 @@
   --font-body: "Karla", "Segoe UI", system-ui, sans-serif;
   --font-head: "Libre Franklin", "Segoe UI", system-ui, sans-serif;
 
+  /* One square of the graph paper. Text that sits on the paper uses a
+     48px line height and is nudged down so its baseline lands on a grid
+     line: top = 24px - k em, where k is how far the font's baseline sits
+     below the middle of its line (Karla 0.332, Libre Franklin 0.36). */
+  --cell: 48px;
+
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   /* Graph-paper background from the Figma, shared by every screen */
   background-color: var(--white);
   background-image:
     linear-gradient(var(--gray) 1px, transparent 1px),
     linear-gradient(90deg, var(--gray) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background-size: var(--cell) var(--cell);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
@@ -61,24 +69,39 @@
   outline-offset: 2px;
 }
 
+/* The signed-in pages. The grid is redrawn from the top of this area (under
+   the header and banner) so page text lands on its lines whatever the
+   banner's height. */
+.mhm-canvas {
+  flex: 1 0 auto;
+  background-color: var(--white);
+  background-image: inherit;
+  background-size: var(--cell) var(--cell);
+}
+
 /* Page */
 .mhm-main {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 28px 28px 64px;
+  padding: 0 28px 64px;
 }
 
+/* Page tops, on the grid: Back is centered on the first line, the
+   title's baseline sits on the third line, and the content starts one
+   square below it. The referral form uses the same layout. */
 .page-title {
   margin: 0;
   font-family: var(--font-head);
   font-weight: 600;
   font-size: 2.3rem;
-  line-height: 1.15;
+  line-height: var(--cell);
+  position: relative;
+  top: calc(24px - 0.36em);
   color: var(--black);
 }
 
 .page-head {
-  margin-bottom: 24px;
+  margin-bottom: var(--cell);
 }
 
 .page-head-row {
@@ -87,17 +110,21 @@
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
+  margin-top: 28px;
 }
 
 .back-btn {
-  display: inline-flex;
+  /* Block-level (not inline-flex) so no text line adds stray height. */
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-top: 28px;
+  height: 40px;
   background: var(--gray);
   border: none;
   border-radius: 999px;
-  padding: 9px 20px 9px 14px;
+  padding: 0 20px 0 14px;
   font-size: 1.1rem;
   font-weight: 600;
   line-height: 1.2;
@@ -209,17 +236,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Time range presets, one row above everything they scope */
+/* Time range presets, one row above everything they scope. 36px tall plus
+   a 12px gap: the cards start on the next grid line. */
 .range-bar {
   display: inline-flex;
-  margin-bottom: 16px;
+  height: 36px;
+  margin-bottom: 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
 }
 
 .range-option {
-  padding: 7px 14px;
+  padding: 0 14px;
   border: none;
   background: var(--white);
   font-weight: 500;
@@ -724,7 +753,7 @@ th[aria-sort="descending"] .sort-btn {
 
 /* Smaller screens */
 @media (max-width: 600px) {
-  .mhm-main { padding: 20px 16px 48px; }
+  .mhm-main { padding: 0 16px 48px; }
   .page-title { font-size: 1.8rem; }
 
   .summary-cells { grid-template-columns: 1fr; }

@@ -182,50 +182,54 @@ export default function Dashboard() {
       <SiteHeader userName={user.name} onHome={goHome} onSignOut={signOut} />
       <DataStatus state={dataState} error={loadError} onRetry={loadReferrals} />
 
-      {view.page === "home" && (
-        <Home
-          userName={user.name}
-          referrals={referrals}
-          loading={dataState === "loading"}
-          onNew={openNew}
-          onLookup={() => setView({ page: "lookup" })}
-          onMetrics={() => setView({ page: "metrics" })}
-          onOpen={openReferral}
-        />
-      )}
-
-      {view.page === "form" && (
-        <ReferralForm
-          key={view.referral.id ?? "new"}
-          referral={view.referral}
-          onBack={() => setView(view.from || { page: "home" })}
-          onSave={saveReferral}
-        />
-      )}
-
-      {view.page === "lookup" && (
-        <main className="mhm-main">
-          <ReferralLookup
+      {/* The graph-paper grid starts here, under the header and banner, so
+          page text can sit on its lines (see .mhm-canvas in dashboard.css). */}
+      <div className="mhm-canvas">
+        {view.page === "home" && (
+          <Home
+            userName={user.name}
             referrals={referrals}
-            status={dataState}
-            initialFocus={view.focus || null}
-            savedState={view.listState}
-            onBack={goHome}
+            loading={dataState === "loading"}
+            onNew={openNew}
+            onLookup={() => setView({ page: "lookup" })}
+            onMetrics={() => setView({ page: "metrics" })}
             onOpen={openReferral}
           />
-        </main>
-      )}
+        )}
 
-      {view.page === "metrics" && (
-        <main className="mhm-main">
-          <Metrics
-            referrals={referrals}
-            status={dataState}
-            onBack={goHome}
-            onDrillDown={(focus) => setView({ page: "lookup", focus })}
+        {view.page === "form" && (
+          <ReferralForm
+            key={view.referral.id ?? "new"}
+            referral={view.referral}
+            onBack={() => setView(view.from || { page: "home" })}
+            onSave={saveReferral}
           />
-        </main>
-      )}
+        )}
+
+        {view.page === "lookup" && (
+          <main className="mhm-main">
+            <ReferralLookup
+              referrals={referrals}
+              status={dataState}
+              initialFocus={view.focus || null}
+              savedState={view.listState}
+              onBack={goHome}
+              onOpen={openReferral}
+            />
+          </main>
+        )}
+
+        {view.page === "metrics" && (
+          <main className="mhm-main">
+            <Metrics
+              referrals={referrals}
+              status={dataState}
+              onBack={goHome}
+              onDrillDown={(focus) => setView({ page: "lookup", focus })}
+            />
+          </main>
+        )}
+      </div>
     </div>
   );
 }

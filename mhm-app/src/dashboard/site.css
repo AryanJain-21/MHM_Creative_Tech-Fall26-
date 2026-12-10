@@ -82,7 +82,13 @@
   height: max(100vh, 640px);
   height: max(100dvh, 640px);
 }
-.mhm-home > .dashboard { flex: 1; }
+.mhm-home > .mhm-canvas {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mhm-home .dashboard { flex: 1; }
 
 /* ---------- Data status banner (under the header) ---------- */
 .data-status {
@@ -118,16 +124,16 @@
   color: inherit;
   cursor: pointer;
 }
-/* Two rows shared by both columns (subgrid): the greeting and "Recent
-   Activity" sit on one line, and the tiles and the activity list start on
-   the next, so the two columns' top lines match. */
+/* Two rows shared by both columns (subgrid), laid on the graph paper:
+   the greeting and "Recent Activity" have their baselines on the second
+   grid line, and the tiles and the activity list start one square below. */
 .dashboard {
   display: grid;
   grid-template-columns: 1fr minmax(380px, 600px);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(calc(2 * var(--cell)), auto) minmax(0, 1fr);
   column-gap: 40px;
-  row-gap: clamp(14px, 3vh, 28px);
-  padding: clamp(16px, 4vh, 40px) 28px clamp(16px, 4vh, 40px) 44px;
+  row-gap: var(--cell);
+  padding: 0 28px clamp(16px, 4vh, 40px) var(--cell);
   min-height: 0;
 }
 .dash-left,
@@ -141,14 +147,17 @@
   font-family: var(--font-head);
   font-weight: 500;
   font-size: clamp(40px, 5vw, 66px);
-  line-height: 1.1;
-  margin-top: clamp(0px, 3vh, 30px);
-  align-self: last baseline;
+  line-height: var(--cell);
+  position: relative;
+  top: calc(24px - 0.332em); /* Karla: baseline on the grid line */
+  align-self: end;
 }
 /* The tiles area takes the height left under the greeting, and each tile
-   sizes itself to fit it (cqh/cqw = % of this area), never above 236px. */
+   sizes itself to fit it (cqh/cqw = % of this area): whole grid squares,
+   5 (240px) at most and 3 at least, with one square between tiles, so the
+   tiles line up with the graph paper. */
 .tiles {
-  --tile-gap: clamp(20px, 5vh, 46px);
+  --tile-gap: var(--cell);
   min-height: 0;
   container-type: size;
   display: grid;
@@ -157,10 +166,13 @@
   gap: var(--tile-gap);
 }
 .tile {
-  --tile: min(
-    236px,
-    (100cqh - var(--tile-gap)) / 2,
-    (100cqw - var(--tile-gap)) / 2
+  --tile: max(
+    calc(3 * var(--cell)),
+    round(
+      down,
+      min(240px, (100cqh - var(--tile-gap)) / 2, (100cqw - var(--tile-gap)) / 2),
+      var(--cell)
+    )
   );
   position: relative;
   width: var(--tile);
@@ -181,7 +193,7 @@
 .tile-teal    { background: var(--teal); }
 .tile-black   { background: var(--black); }
 /* Label, icon and the space around them scale with the tile
-   (46px text, 68px icon and 24px inset at full size). */
+   (47px text, 70px icon and 24px inset at full size). */
 .tile-label {
   font-family: var(--font-head);
   font-weight: 500;
@@ -206,7 +218,10 @@
   font-weight: 500;
   font-size: 34px;
   text-align: right;
-  align-self: last baseline;
+  line-height: var(--cell);
+  position: relative;
+  top: calc(24px - 0.332em); /* Karla: baseline on the grid line */
+  align-self: end;
   /* Text ends on the same line as the activity cards' right edge. */
   padding-right: 20px;
 }
@@ -246,20 +261,24 @@
 .form-page {
   max-width: 872px;
   margin: 0 auto;
-  padding: 24px 30px 60px;
+  padding: 0 30px 48px;
 }
+/* Same page top as Lookup and Metrics: Back centered on the first grid
+   line, title baseline on the third (see .page-title in dashboard.css). */
 .form-title {
   font-family: var(--font-head);
   font-weight: 700;
   font-size: 44px;
-  margin: 14px 0 18px;
+  line-height: var(--cell);
+  position: relative;
+  top: calc(24px - 0.332em); /* Karla */
+  margin: 28px 0 0;
 }
 
 .row.two {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 30px;
-  margin-bottom: 14px;
 }
 .field { display: flex; flex-direction: column; }
 .field label, .group-title {
@@ -268,7 +287,20 @@
   margin-bottom: 6px;
 }
 .field.right-stack { align-items: stretch; }
-.field label.spaced { margin-top: 18px; }
+.field label.spaced { margin-top: 24px; }
+
+/* Rows on the graph paper (outside the grey panels): each label or
+   question takes one grid square with its baseline on the line, and its
+   input or options take the next square (10px gap + 38px input). */
+.form-page form > .row .field > label,
+.form-page form > .row .group-title,
+.form-page form > .row .radio {
+  line-height: var(--cell);
+  margin: 0;
+  position: relative;
+  top: calc(24px - 0.36em); /* Libre Franklin */
+}
+.form-page form > .row .field > .input { margin-top: 10px; }
 
 .input {
   width: 100%;
@@ -288,15 +320,20 @@
 textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 /* Quality checks (see checkReferral in referrals.js) */
 .input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #b3261e; }
+/* Messages take no space, so showing one never moves the rows below off
+   the grid; they hang just under their input in the gap before the next
+   row. */
 .field-error {
-  margin-top: 4px;
+  height: 0;
+  position: relative;
+  top: 4px;
   font-size: 14px;
+  line-height: 1.2;
   color: #a3142f;
 }
-.form-error-summary {
-  font-size: 15px;
-  color: #a3142f;
-}
+/* Inside a panel a message can take space: the panel is re-rounded to
+   whole grid squares whenever the form changes. */
+.panel .field-error { height: auto; top: 0; margin-top: 4px; }
 /* Empty date fields look blank (as in the Figma) until focused.
    Chrome/Edge/Safari; other browsers show their usual placeholder. */
 .date-input[data-empty]:not(:focus)::-webkit-datetime-edit { color: transparent; }
@@ -305,15 +342,20 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 /* The panel reaches 18px past the form's edges and pads back in by the
    same amount, so every label and question, inside a panel or not, starts
    on the same left line in each column. */
+/* Panels start one grid square below the row above. ReferralForm rounds
+   each panel's height up to whole squares (useSnapPanelsToGrid) and the
+   content stays centered, so the rows after a panel stay on the grid. */
 .panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   background: var(--panel-gray);
   border-radius: 18px;
   padding: 14px 18px;
-  margin: 8px -18px 22px;
+  margin: var(--cell) -18px 0;
 }
-.panel .row.two { margin-bottom: 0; }
 .provider-row { margin-top: 22px; }
-.contact-panel { padding-top: 16px; padding-bottom: 26px; margin-top: 22px; }
+.contact-panel { padding-top: 16px; padding-bottom: 26px; }
 .contact-inputs { margin-top: 24px; align-items: start; }
 
 /* Follow-up box, only shown when opening an existing referral */
@@ -362,22 +404,24 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 }
 .radio-inline { display: flex; flex-wrap: wrap; column-gap: 24px; }
 
-.van-row { margin-top: 10px; align-items: start; }
+.van-row { align-items: start; }
 
-/* submit button */
+/* Submit: one grid square below the last row. Each message box is 36px
+   plus a 12px gap, so the button (one square tall) still lands on a line. */
 .submit-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: var(--cell);
 }
 .submit-btn {
   background: var(--crimson);
   color: var(--white);
   border: none;
   border-radius: 24px;
-  padding: 14px 36px;
+  height: var(--cell);
+  padding: 0 36px;
   font-family: var(--font-head);
   font-weight: 700;
   font-size: 26px;
@@ -386,9 +430,13 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 }
 .submit-btn:hover { filter: brightness(1.12); }
 .submit-btn:disabled { background: #c9a0aa; cursor: not-allowed; filter: none; }
-.save-error {
+.save-error,
+.form-error-summary {
   max-width: 600px;
-  padding: 8px 14px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 6px 14px;
   border-radius: 8px;
   background: #fbe9ec;
   color: #85102a;
@@ -400,11 +448,13 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 @media (max-width: 960px) {
   /* Stacked layout: back to a normal scrolling page. */
   .mhm-home { display: block; height: auto; }
+  /* Everything stays on the grid: greeting baseline on the second line,
+     then tiles, heading and list each one square apart. */
   .dashboard {
     grid-template-columns: 1fr;
     grid-template-rows: none;
-    row-gap: 40px;
-    padding: 24px 20px;
+    row-gap: var(--cell);
+    padding: var(--cell) 20px 24px;
   }
   .dash-left,
   .dash-right { display: flex; flex-direction: column; grid-row: auto; }
@@ -412,26 +462,27 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
     flex: none;
     container-type: normal;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    margin-top: 40px;
+    gap: var(--cell) 24px;
+    margin-top: var(--cell);
   }
-  /* Each tile is half the screen wide; its words, icon and inset scale
-     with that width (100cqw), up to the full 236px size. */
+  /* Each tile is half the screen wide, and as tall as the whole grid
+     squares that fit in that width. Its words, icon and inset scale with
+     the width (100cqw), up to the full 240px size. */
   .tile {
-    --tile: min(100cqw, 236px);
+    --tile: min(100cqw, 240px);
     container-type: inline-size;
     width: 100%;
-    height: auto;
-    aspect-ratio: 1;
+    height: round(down, (100vw - 64px) / 2, var(--cell));
   }
   .greeting,
   .activity-title { align-self: auto; }
-  .activity-panel { flex: none; height: 600px; }
-  .activity-title { text-align: left; padding-left: 4px; margin-bottom: 8px; }
+  .activity-panel { flex: none; height: calc(12 * var(--cell)); }
+  .activity-title { text-align: left; padding-left: 4px; margin-bottom: var(--cell); }
   .activity-name, .activity-info { font-size: 22px; }
 }
 @media (max-width: 640px) {
   .row.two { grid-template-columns: 1fr; row-gap: 14px; }
+  .form-page form > .row.two { row-gap: 0; } /* stacked fields stay on the grid */
   .brand-title { font-size: 24px; }
   .logo { height: 48px; }
   .brand-divider { height: 56px; }

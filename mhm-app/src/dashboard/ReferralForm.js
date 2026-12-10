@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeftIcon } from "./icons";
 import {
   CONTACT_METHODS,
@@ -58,6 +58,29 @@ const CHECKED_FIELDS = [
   ["appointmentDate", "#apptDate"],
 ];
 const SENSITIVE_FIELDS = ["patient", "phone", "email", "otherContact"];
+
+// One square of the graph-paper background (--cell in dashboard.css).
+const GRID = 48;
+
+// Rounds each grey panel's height up to whole grid squares, so the rows
+// after it stay on the grid lines. Runs after every render and when the
+// window resizes or the fonts finish loading.
+function useSnapPanelsToGrid(formRef) {
+  const snap = useRef(() => {
+    if (!formRef.current) return;
+    for (const panel of formRef.current.querySelectorAll(".panel")) {
+      panel.style.minHeight = "";
+      const height = panel.getBoundingClientRect().height;
+      panel.style.minHeight = Math.ceil((height - 0.5) / GRID) * GRID + "px";
+    }
+  }).current;
+  useLayoutEffect(snap);
+  useEffect(() => {
+    document.fonts?.ready.then(snap);
+    window.addEventListener("resize", snap);
+    return () => window.removeEventListener("resize", snap);
+  }, [snap]);
+}
 
 function FieldError({ field, message }) {
   return message ? (
@@ -138,6 +161,8 @@ function DateInput({ id, value, onChange, disabled, ...rest }) {
 export default function ReferralForm({ referral, onBack, onSave }) {
   // Fill in any fields missing from older or partial records.
   const [form, setForm] = useState({ ...EMPTY_REFERRAL, ...referral });
+  const formRef = useRef(null);
+  useSnapPanelsToGrid(formRef);
   const isNew = referral.id === null;
   const wantsFollowUp = form.okToContact === "Yes";
   // Existing referrals open with name and contact details masked.
@@ -209,7 +234,12 @@ export default function ReferralForm({ referral, onBack, onSave }) {
         {isNew ? "Create a New Referral" : "Referral " + form.clientId}
       </h1>
 
-      <form onSubmit={handleSubmit} autoComplete="off" noValidate>
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        autoComplete="off"
+        noValidate
+      >
         {!isNew && (
           <div className="panel followup-panel">
             <div className="privacy-row">
@@ -411,6 +441,7 @@ export default function ReferralForm({ referral, onBack, onSave }) {
             options={YES_NO}
             value={form.appointmentMade}
             onChange={(v) => update("appointmentMade", v)}
+            layout="inline"
           />
           <div className="field">
             <label htmlFor="apptDate">Date of Appointment</label>
